@@ -122,7 +122,8 @@ export default function FileAnalyzerPage() {
   };
 
   const handleSelectAll = (checked: boolean) => {
-    setMessages(messages.map((msg) => ({ ...msg, selected: checked })));
+    const filteredIds = new Set(filteredMessages.map(m => m.id));
+    setMessages(messages.map((msg) => (filteredIds.has(msg.id) ? { ...msg, selected: checked } : msg)));
   };
 
   async function handleAnalysis() {
@@ -225,7 +226,7 @@ export default function FileAnalyzerPage() {
         <Card>
             <CardHeader className="flex flex-col gap-4">
                 <div className="flex flex-row items-center justify-between gap-4">
-                    <CardTitle>Détail de la conversation</CardTitle>
+                    <CardTitle>Détail de la conversation ({filteredMessages.length} / {messages.length})</CardTitle>
                     <Button onClick={handleAnalysis} disabled={pending || !isSomeSelected} size="lg" className="ml-auto">
                         {pending ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : "Analyser la sélection"}
                     </Button>
@@ -265,7 +266,7 @@ export default function FileAnalyzerPage() {
                                     onChange={(e) => updateTextFilter(filter.id, { value: e.target.value })}
                                     className="w-full sm:w-[250px]"
                                 />
-                                <Button variant="ghost" size="icon" onClick={() => removeTextFilter(filter.id)} disabled={textFilters.length <= 1}>
+                                <Button variant="ghost" size="icon" onClick={() => removeTextFilter(filter.id)} disabled={textFilters.length <= 1 && index === 0}>
                                     <MinusCircle className="h-4 w-4 text-destructive" />
                                 </Button>
                             </div>
