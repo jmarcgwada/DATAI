@@ -11,7 +11,6 @@ import { Input } from '@/components/ui/input';
 import { Loader2, FileUp, FileText, PlusCircle, MinusCircle, ChevronDown, Copy, Check } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Label } from '@/components/ui/label';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
   Select,
@@ -326,50 +325,42 @@ export default function FileAnalyzerPage() {
             </CardHeader>
             <CardContent>
               <TooltipProvider>
-                <div className="border rounded-md">
-                  <Table>
-                      <TableHeader>
-                      <TableRow>
-                          <TableHead className="w-[50px]">
-                          <Checkbox 
-                              checked={isAllSelected}
-                              onCheckedChange={(checked) => handleSelectAll(Boolean(checked))}
-                              aria-label="Select all rows"
-                          />
-                          </TableHead>
-                          <TableHead className="w-[150px]">Auteur</TableHead>
-                          <TableHead>Message</TableHead>
-                          <TableHead className="w-[50px] text-right">Actions</TableHead>
-                      </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                      {filteredMessages.map((message) => (
-                          <TableRow key={message.id} data-state={message.selected && 'selected'}>
-                          <TableCell>
-                              <Checkbox
-                                  checked={message.selected}
-                                  onCheckedChange={() => handleSelectionChange(message.id)}
-                                  aria-label="Select row"
-                              />
-                          </TableCell>
-                          <TableCell className="font-medium">{message.speaker}</TableCell>
-                          <TableCell className="whitespace-pre-wrap">{message.content}</TableCell>
-                          <TableCell className="text-right">
-                              <Tooltip>
-                                  <TooltipTrigger asChild>
-                                      <Button variant="ghost" size="icon" onClick={() => handleCopyIndividual(message)}>
-                                          {copiedMessageId === message.id ? <Check className="h-4 w-4 text-green-500" /> : <Copy className="h-4 w-4" />}
-                                      </Button>
-                                  </TooltipTrigger>
-                                  <TooltipContent>
-                                      <p>{copiedMessageId === message.id ? 'Copié !' : 'Copier le message'}</p>
-                                  </TooltipContent>
-                              </Tooltip>
-                          </TableCell>
-                          </TableRow>
-                      ))}
-                      </TableBody>
-                  </Table>
+                <div className="flex items-center px-4 py-2 border-b font-medium text-muted-foreground text-sm">
+                    <Checkbox
+                        checked={isAllSelected}
+                        onCheckedChange={(checked) => handleSelectAll(Boolean(checked))}
+                        aria-label="Select all rows"
+                        className="mr-4"
+                    />
+                    <div className="w-[150px] shrink-0">Auteur</div>
+                    <div className="flex-1">Message</div>
+                    <div className="w-[80px] text-right shrink-0">Actions</div>
+                </div>
+                <div className="space-y-2 py-2">
+                  {filteredMessages.map((message) => (
+                    <div key={message.id} data-state={message.selected && 'selected'} className="flex items-start gap-4 px-4 py-3 rounded-lg data-[state=selected]:bg-muted/50">
+                      <Checkbox
+                          checked={message.selected}
+                          onCheckedChange={() => handleSelectionChange(message.id)}
+                          aria-label="Select row"
+                          className="mt-1"
+                      />
+                      <div className="w-[150px] shrink-0 font-medium">{message.speaker}</div>
+                      <div className="flex-1 whitespace-pre-wrap">{message.content}</div>
+                      <div className="w-[80px] text-right shrink-0">
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                              <Button variant="ghost" size="icon" onClick={() => handleCopyIndividual(message)}>
+                                  {copiedMessageId === message.id ? <Check className="h-4 w-4 text-green-500" /> : <Copy className="h-4 w-4" />}
+                              </Button>
+                          </TooltipTrigger>
+                          <TooltipContent>
+                              <p>{copiedMessageId === message.id ? 'Copié !' : 'Copier le message'}</p>
+                          </TooltipContent>
+                        </Tooltip>
+                      </div>
+                    </div>
+                  ))}
                 </div>
               </TooltipProvider>
             </CardContent>
@@ -392,5 +383,7 @@ export default function FileAnalyzerPage() {
     </div>
   );
 }
+
+    
 
     
