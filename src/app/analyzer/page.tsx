@@ -284,55 +284,58 @@ export default function FileAnalyzerPage() {
                         </Button>
                     </div>
                 </div>
-                 <div className="flex items-center justify-center gap-2">
-                    <Label htmlFor="min-msg" className="font-semibold">N° message de</Label>
-                    <Input id="min-msg" type="number" placeholder="Début" value={minMessage} onChange={(e) => setMinMessage(e.target.value)} className="w-[100px]" />
-                    <Label htmlFor="max-msg" className="font-semibold">à</Label>
-                    <Input id="max-msg" type="number" placeholder="Fin" value={maxMessage} onChange={(e) => setMaxMessage(e.target.value)} className="w-[100px]" />
-                </div>
-                <div className="flex flex-wrap items-end gap-4 p-4 border rounded-lg bg-muted/50">
-                     <Label className="font-semibold">Autres filtres:</Label>
-                    <Select value={speakerFilter} onValueChange={(value) => setSpeakerFilter(value as any)}>
-                        <SelectTrigger className="w-full sm:w-[200px]">
-                            <SelectValue placeholder="Filtrer par auteur" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="all">Tous les messages</SelectItem>
-                            <SelectItem value="Jean Marc">Jean Marc seulement</SelectItem>
-                            <SelectItem value="Gemini">Gemini seulement</SelectItem>
-                        </SelectContent>
-                    </Select>
-                   
-                    <div className="flex flex-col gap-2">
-                        {textFilters.map((filter, index) => (
-                             <div key={filter.id} className="flex items-end gap-2">
-                                <Select 
-                                    value={filter.mode} 
-                                    onValueChange={(value) => updateTextFilter(filter.id, { mode: value as any })}
-                                >
-                                    <SelectTrigger className="w-full sm:w-[150px]">
-                                        <SelectValue />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="contains">Contient</SelectItem>
-                                        <SelectItem value="not-contains">Ne contient pas</SelectItem>
-                                    </SelectContent>
-                                </Select>
-                                <Input
-                                    placeholder="Filtrer par mot-clé..."
-                                    value={filter.value}
-                                    onChange={(e) => updateTextFilter(filter.id, { value: e.target.value })}
-                                    className="w-full sm:w-[250px]"
-                                />
-                                <Button variant="ghost" size="icon" onClick={() => removeTextFilter(filter.id)} disabled={textFilters.length <= 1 && index === 0}>
-                                    <MinusCircle className="h-4 w-4 text-destructive" />
-                                </Button>
-                            </div>
-                        ))}
-                        <Button variant="outline" size="sm" onClick={addTextFilter} className="w-fit self-start">
-                            <PlusCircle className="mr-2 h-4 w-4" />
-                            Ajouter un filtre texte
-                        </Button>
+                <div className="grid grid-cols-3 items-end gap-4">
+                    <div className="flex flex-col gap-2 items-start">
+                        <Label className="font-semibold">Filtrer par interlocuteur :</Label>
+                        <Select value={speakerFilter} onValueChange={(value) => setSpeakerFilter(value as any)}>
+                            <SelectTrigger className="w-full sm:w-[200px]">
+                                <SelectValue placeholder="Filtrer par auteur" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="all">Tous les messages</SelectItem>
+                                <SelectItem value="Jean Marc">Jean Marc seulement</SelectItem>
+                                <SelectItem value="Gemini">Gemini seulement</SelectItem>
+                            </SelectContent>
+                        </Select>
+                    </div>
+                     <div className="flex items-center justify-center gap-2">
+                        <Label htmlFor="min-msg" className="font-semibold">N° de</Label>
+                        <Input id="min-msg" type="number" placeholder="Début" value={minMessage} onChange={(e) => setMinMessage(e.target.value)} className="w-[100px]" />
+                        <Label htmlFor="max-msg" className="font-semibold">à</Label>
+                        <Input id="max-msg" type="number" placeholder="Fin" value={maxMessage} onChange={(e) => setMaxMessage(e.target.value)} className="w-[100px]" />
+                    </div>
+                    <div className="flex flex-col gap-2 items-end">
+                         <div className="flex flex-col gap-2">
+                            {textFilters.map((filter, index) => (
+                                 <div key={filter.id} className="flex items-end gap-2">
+                                    <Select 
+                                        value={filter.mode} 
+                                        onValueChange={(value) => updateTextFilter(filter.id, { mode: value as any })}
+                                    >
+                                        <SelectTrigger className="w-full sm:w-[150px]">
+                                            <SelectValue />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem value="contains">Contient</SelectItem>
+                                            <SelectItem value="not-contains">Ne contient pas</SelectItem>
+                                        </SelectContent>
+                                    </Select>
+                                    <Input
+                                        placeholder="Mot-clé..."
+                                        value={filter.value}
+                                        onChange={(e) => updateTextFilter(filter.id, { value: e.target.value })}
+                                        className="w-full sm:w-[200px]"
+                                    />
+                                    <Button variant="ghost" size="icon" onClick={() => removeTextFilter(filter.id)} disabled={textFilters.length <= 1 && index === 0}>
+                                        <MinusCircle className="h-4 w-4 text-destructive" />
+                                    </Button>
+                                </div>
+                            ))}
+                            <Button variant="outline" size="sm" onClick={addTextFilter} className="w-fit self-start">
+                                <PlusCircle className="mr-2 h-4 w-4" />
+                                Ajouter un filtre
+                            </Button>
+                        </div>
                     </div>
                 </div>
             </CardHeader>
@@ -357,8 +360,8 @@ export default function FileAnalyzerPage() {
                         data-state={message.selected ? 'selected' : 'unselected'} 
                         className={cn(
                             "flex items-start gap-4 px-4 py-3 rounded-lg",
-                            message.speaker === 'Jean Marc' && 'bg-blue-200/50',
-                            message.speaker === 'Gemini' && 'bg-purple-200/50',
+                            message.speaker === 'Jean Marc' && 'bg-blue-300/50',
+                            message.speaker === 'Gemini' && 'bg-purple-300/50',
                             "data-[state=selected]:bg-primary/30"
                         )}
                     >
@@ -409,7 +412,3 @@ export default function FileAnalyzerPage() {
 
     
 }
-
-    
-
-    
