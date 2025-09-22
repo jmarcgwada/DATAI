@@ -15,7 +15,7 @@ import {z} from 'genkit';
 const AnalyzeTextInputSchema = z.object({
   textContent: z
     .string()
-    .describe('The text content from a file.'),
+    .describe('The text content from a file, representing one side of a conversation.'),
 });
 export type AnalyzeTextInput = z.infer<typeof AnalyzeTextInputSchema>;
 
@@ -37,20 +37,20 @@ const prompt = ai.definePrompt({
   input: {schema: AnalyzeTextInputSchema},
   output: {schema: AnalyzeTextOutputSchema},
   prompt: `You are an expert in prompt engineering and Firebase development.
-The following text contains a conversation between a user and a Firebase AI assistant.
-Your task is to analyze this conversation and provide a detailed breakdown.
+The following text contains a series of messages from a single interlocutor (either a User or an AI) in a conversation about a Firebase project.
+Your task is to analyze these messages and provide a detailed breakdown.
 
 Analyze the following aspects:
-1.  **Project Goal & Functionality:** Based on the conversation, what was the intended purpose of the project? Summarize the key features and how it was supposed to work.
-2.  **User's Primary Goal in Session:** What was the user specifically trying to achieve during this conversation?
-3.  **Conversation Summary:** First, isolate and clearly distinguish the messages from the 'User' and the 'AI'. Then, summarize the key steps and actions taken in the conversation.
-4.  **Errors and Misunderstandings:** Were there any errors in the code, or misunderstandings between the user and the AI? Point them out.
-5.  **Prompt Improvement Suggestions:** How could the user have phrased their prompts better to get a more accurate or faster response? Provide specific examples of improved prompts.
-6.  **Final Outcome:** What was the final state of the project or task? Was the user's goal accomplished?
+1.  **Project Goal & Functionality:** Based on the messages, what was the intended purpose of the project? Summarize the key features and how it was supposed to work.
+2.  **Interlocutor's Primary Goal:** What was this person or AI specifically trying to achieve or convey during this conversation?
+3.  **Message Summary:** Summarize the key points, questions, or responses contained in the provided text.
+4.  **Errors and Misunderstandings:** If analyzing user prompts, were there any potential misunderstandings or unclear requests? If analyzing AI responses, were there any potential errors in the code or logic?
+5.  **Prompt Improvement Suggestions:** If analyzing user prompts, how could the user have phrased their prompts better to get a more accurate or faster response? Provide specific examples of improved prompts.
+6.  **Final Outcome:** Based on these messages, what was the likely outcome or final state of the task being discussed?
 
 Provide the analysis in a clear, structured format using Markdown.
 
-Conversation Text:
+Conversation Text from one Interlocutor:
 {{{textContent}}}
 `,
 });

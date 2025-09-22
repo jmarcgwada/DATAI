@@ -16,11 +16,47 @@ import { Label } from '@/components/ui/label';
 export default function FileAnalyzerPage() {
   const [result, setResult] = useState<AnalyzeTextOutput | null>(null);
   const [pending, setPending] = useState(false);
-  const [fileContent, setFileContent] = useState('');
   const [fileName, setFileName] = useState('');
   const [error, setError] = useState('');
+  const [userMessages, setUserMessages] = useState('');
+  const [aiMessages, setAiMessages] = useState('');
+  const [fileProcessed, setFileProcessed] = useState(false);
+
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const separateMessages = (text: string) => {
+    const lines = text.split('\n');
+    let currentUser = '';
+    const userLines: string[] = [];
+    const aiLines: string[] = [];
+
+    for (const line of lines) {
+        if (line.toLowerCase().startsWith('user:')) {
+            currentUser = 'user';
+            userLines.push(line.substring(5).trim());
+        } else if (line.toLowerCase().startsWith('ai:')) {
+            currentUser = 'ai';
+            aiLines.push(line.substring(3).trim());
+        } else if (line.toLowerCase().startsWith('user ')) {
+             currentUser = 'user';
+             userLines.push(line.substring(5).trim());
+        } else if (line.toLowerCase().startsWith('ai ')) {
+            currentUser = 'ai';
+            aiLines.push(line.substring(3).trim());
+        }
+        else {
+            if (currentUser === 'user') {
+                userLines.push(line);
+            } else if (currentUser === 'ai') {
+                aiLines.push(line);
+            }
+        }
+    }
+    setUserMessages(userLines.join('\n'));
+    setAiMessages(aiLines.join('\n'));
+    setFileProcessed(true);
+  };
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -28,39 +64,38 @@ export default function FileAnalyzerPage() {
       if (file.type !== 'text/plain') {
         setError('Only .txt files are allowed');
         setFileName('');
-        setFileContent('');
+        setFileProcessed(false);
         return;
       }
       if (file.size === 0) {
         setError('File cannot be empty');
         setFileName(file.name);
-        setFileContent('');
+        setFileProcessed(false);
         return;
       }
       
       setError('');
       setFileName(file.name);
+      setResult(null);
       const reader = new FileReader();
       reader.onload = (e) => {
         const text = e.target?.result as string;
-        setFileContent(text);
+        separateMessages(text);
       };
       reader.onerror = () => {
         setError('Failed to read file');
-        setFileContent('');
+        setFileProcessed(false);
       }
       reader.readAsText(file);
     }
   };
 
-  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-
-    if (!fileContent) {
+  async function handleAnalysis(textContent: string) {
+    if (!textContent) {
       toast({
         variant: 'destructive',
-        title: 'File is empty or invalid',
-        description: 'Please select a valid .txt file with content.',
+        title: 'Content is empty',
+        description: 'There is nothing to analyze.',
       });
       return;
     }
@@ -69,7 +104,7 @@ export default function FileAnalyzerPage() {
     setResult(null);
 
     try {
-      const analysisResult = await analyzeText(fileContent);
+      const analysisResult = await analyzeText(textContent);
       setResult(analysisResult);
       toast({
         title: "Analysis Complete",
@@ -90,53 +125,63 @@ export default function FileAnalyzerPage() {
     <div className="space-y-12">
       <Card className="shadow-lg">
         <CardHeader>
-          <CardTitle className="text-2xl">Analyze a Text File</CardTitle>
+          <CardTitle className="text-2xl">Analyze a Conversation File</CardTitle>
         </CardHeader>
-        <CardContent>
-          <form onSubmit={handleSubmit} className="space-y-6">
-              <div className="space-y-2">
-                <Label htmlFor="file-upload">Text File (.txt)</Label>
-                <div className="relative">
-                  <Input
-                    type="file"
-                    ref={fileInputRef}
-                    onChange={handleFileChange}
-                    accept=".txt"
-                    className="hidden"
-                    id="file-upload"
-                  />
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => fileInputRef.current?.click()}
-                    className="w-full"
-                  >
-                    <FileUp className="mr-2 h-4 w-4" />
-                    {fileName || 'Select a .txt file'}
-                  </Button>
-                </div>
-                {error && <p className="text-sm font-medium text-destructive">{error}</p>}
-              </div>
-            
-              {fileContent && (
-                <Textarea
-                  readOnly
-                  value={fileContent}
-                  className="min-h-[200px] font-code text-sm bg-muted/50"
-                  placeholder="File content will appear here"
-                />
-              )}
-              <Button type="submit" disabled={pending || !fileContent || !!error} size="lg" className="w-full sm:w-auto">
-                {pending ? (
-                  <>
-                    <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-                    Analyzing...
-                  </>
-                ) : (
-                  'Analyze File'
-                )}
+        <CardContent className="space-y-6">
+          <div className="space-y-2">
+            <Label htmlFor="file-upload">Text File (.txt)</Label>
+            <div className="relative">
+              <Input
+                type="file"
+                ref={fileInputRef}
+                onChange={handleFileChange}
+                accept=".txt"
+                className="hidden"
+                id="file-upload"
+              />
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => fileInputRef.current?.click()}
+                className="w-full"
+              >
+                <FileUp className="mr-2 h-4 w-4" />
+                {fileName || 'Select a .txt file'}
               </Button>
-            </form>
+            </div>
+            {error && <p className="text-sm font-medium text-destructive">{error}</p>}
+          </div>
+            
+          {fileProcessed && (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="space-y-2">
+                    <Label htmlFor="user-messages">User Messages</Label>
+                    <Textarea
+                      id="user-messages"
+                      readOnly
+                      value={userMessages}
+                      className="min-h-[200px] font-code text-sm bg-muted/50"
+                      placeholder="User messages will appear here"
+                    />
+                    <Button onClick={() => handleAnalysis(userMessages)} disabled={pending || !userMessages} size="lg" className="w-full">
+                        {pending ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : 'Analyze User Messages'}
+                    </Button>
+                </div>
+                <div className="space-y-2">
+                    <Label htmlFor="ai-messages">AI Messages</Label>
+                    <Textarea
+                      id="ai-messages"
+                      readOnly
+                      value={aiMessages}
+                      className="min-h-[200px] font-code text-sm bg-muted/50"
+                      placeholder="AI messages will appear here"
+                    />
+                     <Button onClick={() => handleAnalysis(aiMessages)} disabled={pending || !aiMessages} size="lg" className="w-full">
+                        {pending ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : 'Analyze AI Messages'}
+                    </Button>
+                </div>
+            </div>
+          )}
         </CardContent>
       </Card>
 
