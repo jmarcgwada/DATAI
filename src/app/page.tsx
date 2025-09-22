@@ -98,7 +98,7 @@ export default function Home() {
                       <FormLabel className="sr-only">Firebase Schema</FormLabel>
                       <FormControl>
                         <Textarea
-                          placeholder="Paste your JSON schema or a description of your data models here..."
+                          placeholder={`Décrivez vos modèles de données ici. Par exemple, pour un blog :\n\nMon application de blog aura deux collections : "auteurs" et "articles".\n\nUn "auteur" a :\n- un nom (chaîne de caractères)\n- une biographie (texte)\n\nUn "article" a :\n- un titre (chaîne de caractères)\n- un contenu (texte long)\n- une date de publication (horodatage)\n- l'ID de l'auteur (référence)`}
                           className="min-h-[250px] font-code text-sm"
                           {...field}
                         />
