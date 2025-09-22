@@ -35,6 +35,7 @@ export default function FileAnalyzerPage() {
   const [error, setError] = useState('');
   const [messages, setMessages] = useState<Message[]>([]);
   const [filter, setFilter] = useState<'all' | 'Jean Marc' | 'Gemini'>('all');
+  const [textFilter, setTextFilter] = useState('');
   
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -155,8 +156,9 @@ export default function FileAnalyzerPage() {
   }
 
   const filteredMessages = messages.filter(message => {
-    if (filter === 'all') return true;
-    return message.speaker === filter;
+    const speakerMatch = filter === 'all' || message.speaker === filter;
+    const textMatch = textFilter.trim() === '' || message.content.toLowerCase().includes(textFilter.toLowerCase());
+    return speakerMatch && textMatch;
   });
   
   const isAllSelected = filteredMessages.length > 0 && filteredMessages.every(m => m.selected);
@@ -198,10 +200,10 @@ export default function FileAnalyzerPage() {
       {messages.length > 0 && (
         <Card>
             <CardHeader className="flex flex-row items-center justify-between gap-4">
-                <div className="flex items-center gap-4">
+                <div className="flex items-center gap-4 flex-wrap">
                     <CardTitle>Détail de la conversation</CardTitle>
                     <Select value={filter} onValueChange={(value) => setFilter(value as any)}>
-                        <SelectTrigger className="w-[200px]">
+                        <SelectTrigger className="w-full sm:w-[200px]">
                             <SelectValue placeholder="Filtrer par auteur" />
                         </SelectTrigger>
                         <SelectContent>
@@ -210,8 +212,14 @@ export default function FileAnalyzerPage() {
                             <SelectItem value="Gemini">Gemini seulement</SelectItem>
                         </SelectContent>
                     </Select>
+                    <Input
+                        placeholder="Filtrer par mot-clé..."
+                        value={textFilter}
+                        onChange={(e) => setTextFilter(e.target.value)}
+                        className="w-full sm:w-[250px]"
+                    />
                 </div>
-                <Button onClick={handleAnalysis} disabled={pending || !isSomeSelected} size="lg">
+                <Button onClick={handleAnalysis} disabled={pending || !isSomeSelected} size="lg" className="ml-auto">
                     {pending ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : "Analyser la sélection"}
                 </Button>
             </CardHeader>
