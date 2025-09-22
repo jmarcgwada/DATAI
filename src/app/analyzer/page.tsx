@@ -10,53 +10,61 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Loader2, FileUp, FileText } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Checkbox } from '@/components/ui/checkbox';
+
+type Message = {
+  id: number;
+  speaker: 'Jean Marc' | 'Gemini' | 'Unknown';
+  content: string;
+  selected: boolean;
+};
 
 export default function FileAnalyzerPage() {
   const [result, setResult] = useState<AnalyzeTextOutput | null>(null);
   const [pending, setPending] = useState(false);
   const [fileName, setFileName] = useState('');
   const [error, setError] = useState('');
-  const [userMessages, setUserMessages] = useState('');
-  const [aiMessages, setAiMessages] = useState('');
-  const [fileProcessed, setFileProcessed] = useState(false);
-  const [analyzingSource, setAnalyzingSource] = useState<'user' | 'ai' | null>(null);
-
+  const [messages, setMessages] = useState<Message[]>([]);
+  
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const separateMessages = (text: string) => {
     const lines = text.split('\n');
-    let currentUser: 'user' | 'ai' | null = null;
-    const userLines: string[] = [];
-    const aiLines: string[] = [];
+    let currentSpeaker: 'Jean Marc' | 'Gemini' | 'Unknown' = 'Unknown';
+    const messageList: Message[] = [];
+    let messageContent: string[] = [];
+    let messageId = 0;
+
+    const finalizeMessage = () => {
+      if (messageContent.length > 0 && currentSpeaker !== 'Unknown') {
+        messageList.push({
+          id: messageId++,
+          speaker: currentSpeaker,
+          content: messageContent.join('\n').trim(),
+          selected: false,
+        });
+        messageContent = [];
+      }
+    };
 
     for (const line of lines) {
-        const lowerLine = line.toLowerCase().trim();
-        if (lowerLine.startsWith('jean marc')) {
-            currentUser = 'user';
-        } else if (lowerLine.startsWith('gemini')) {
-            currentUser = 'ai';
-        } else if (currentUser) {
-            if (currentUser === 'user') {
-                userLines.push(line);
-            } else if (currentUser === 'ai') {
-                aiLines.push(line);
-            }
-        }
+      const lowerLine = line.toLowerCase().trim();
+      if (lowerLine.startsWith('jean marc')) {
+        finalizeMessage();
+        currentSpeaker = 'Jean Marc';
+      } else if (lowerLine.startsWith('gemini')) {
+        finalizeMessage();
+        currentSpeaker = 'Gemini';
+      } else if (currentSpeaker !== 'Unknown') {
+        messageContent.push(line);
+      }
     }
-    
-    while(userLines.length > 0 && userLines[0].trim() === '') {
-        userLines.shift();
-    }
-    while(aiLines.length > 0 && aiLines[0].trim() === '') {
-        aiLines.shift();
-    }
+    finalizeMessage();
 
-    setUserMessages(userLines.join('\n'));
-    setAiMessages(aiLines.join('\n'));
-    setFileProcessed(true);
+    setMessages(messageList);
   };
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -65,13 +73,13 @@ export default function FileAnalyzerPage() {
       if (file.type !== 'text/plain') {
         setError('Only .txt files are allowed');
         setFileName('');
-        setFileProcessed(false);
+        setMessages([]);
         return;
       }
       if (file.size === 0) {
         setError('File cannot be empty');
         setFileName(file.name);
-        setFileProcessed(false);
+        setMessages([]);
         return;
       }
       
@@ -85,32 +93,48 @@ export default function FileAnalyzerPage() {
       };
       reader.onerror = () => {
         setError('Failed to read file');
-        setFileProcessed(false);
+        setMessages([]);
       }
       reader.readAsText(file);
     }
   };
 
-  async function handleAnalysis(textContent: string, source: 'user' | 'ai') {
-    if (!textContent) {
+  const handleSelectionChange = (id: number) => {
+    setMessages(
+      messages.map((msg) =>
+        msg.id === id ? { ...msg, selected: !msg.selected } : msg
+      )
+    );
+  };
+
+  const handleSelectAll = (checked: boolean) => {
+    setMessages(messages.map((msg) => ({ ...msg, selected: checked })));
+  };
+
+  async function handleAnalysis() {
+    const selectedMessages = messages.filter((msg) => msg.selected);
+    if (selectedMessages.length === 0) {
       toast({
         variant: 'destructive',
-        title: 'Content is empty',
-        description: 'There is nothing to analyze.',
+        title: 'Aucun message sélectionné',
+        description: 'Veuillez sélectionner au moins un message à analyser.',
       });
       return;
     }
       
+    const textContent = selectedMessages
+      .map((msg) => `${msg.speaker}:\n${msg.content}`)
+      .join('\n\n---\n\n');
+      
     setPending(true);
-    setAnalyzingSource(source);
     setResult(null);
 
     try {
       const analysisResult = await analyzeText(textContent);
       setResult(analysisResult);
       toast({
-        title: "Analysis Complete",
-        description: `Analysis of ${source === 'user' ? 'Jean Marc' : 'Gemini'} messages is complete.`,
+        title: "Analyse terminée",
+        description: `L'analyse de ${selectedMessages.length} message(s) est terminée.`,
       });
     } catch (error: any) {
       toast({
@@ -120,89 +144,103 @@ export default function FileAnalyzerPage() {
       });
     } finally {
       setPending(false);
-      setAnalyzingSource(null);
     }
   }
+  
+  const isAllSelected = messages.length > 0 && messages.every(m => m.selected);
+  const isSomeSelected = messages.some(m => m.selected);
 
   return (
-    <div className="w-full">
-      <div className="space-y-12">
+    <div className="w-full space-y-8">
+      <Card className="shadow-lg">
+        <CardHeader>
+          <CardTitle className="text-2xl">Analyser un fichier de conversation</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-6">
+          <div className="space-y-2">
+            <Label htmlFor="file-upload">Fichier texte (.txt)</Label>
+            <div className="relative">
+              <Input
+                type="file"
+                ref={fileInputRef}
+                onChange={handleFileChange}
+                accept=".txt"
+                className="hidden"
+                id="file-upload"
+              />
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => fileInputRef.current?.click()}
+                className="w-full justify-start text-left font-normal"
+              >
+                <FileUp className="mr-2 h-4 w-4" />
+                {fileName || 'Sélectionner un fichier .txt'}
+              </Button>
+            </div>
+            {error && <p className="text-sm font-medium text-destructive">{error}</p>}
+          </div>
+        </CardContent>
+      </Card>
+
+      {messages.length > 0 && (
+        <Card>
+            <CardHeader className="flex flex-row items-center justify-between">
+                <CardTitle>Détail de la conversation</CardTitle>
+                <Button onClick={handleAnalysis} disabled={pending || !isSomeSelected} size="lg">
+                    {pending ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : "Analyser la sélection"}
+                </Button>
+            </CardHeader>
+            <CardContent>
+                <div className="border rounded-md">
+                <Table>
+                    <TableHeader>
+                    <TableRow>
+                        <TableHead className="w-[50px]">
+                        <Checkbox 
+                            checked={isAllSelected}
+                            onCheckedChange={(checked) => handleSelectAll(Boolean(checked))}
+                            aria-label="Select all rows"
+                        />
+                        </TableHead>
+                        <TableHead className="w-[150px]">Auteur</TableHead>
+                        <TableHead>Message</TableHead>
+                    </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                    {messages.map((message) => (
+                        <TableRow key={message.id} data-state={message.selected && 'selected'}>
+                        <TableCell>
+                            <Checkbox
+                                checked={message.selected}
+                                onCheckedChange={() => handleSelectionChange(message.id)}
+                                aria-label="Select row"
+                            />
+                        </TableCell>
+                        <TableCell className="font-medium">{message.speaker}</TableCell>
+                        <TableCell className="whitespace-pre-wrap">{message.content}</TableCell>
+                        </TableRow>
+                    ))}
+                    </TableBody>
+                </Table>
+                </div>
+            </CardContent>
+        </Card>
+      )}
+
+      {result && (
         <Card className="shadow-lg">
           <CardHeader>
-            <CardTitle className="text-2xl">Analyze a Conversation File</CardTitle>
+            <CardTitle>
+              <FileText className="mr-2 h-6 w-6 inline-block" />
+              Résultat de l'analyse
+            </CardTitle>
           </CardHeader>
-          <CardContent className="space-y-6">
-            <div className="space-y-2">
-              <Label htmlFor="file-upload">Text File (.txt)</Label>
-              <div className="relative">
-                <Input
-                  type="file"
-                  ref={fileInputRef}
-                  onChange={handleFileChange}
-                  accept=".txt"
-                  className="hidden"
-                  id="file-upload"
-                />
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => fileInputRef.current?.click()}
-                  className="w-full"
-                >
-                  <FileUp className="mr-2 h-4 w-4" />
-                  {fileName || 'Select a .txt file'}
-                </Button>
-              </div>
-              {error && <p className="text-sm font-medium text-destructive">{error}</p>}
-            </div>
-              
-            {fileProcessed && (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <div className="space-y-2">
-                      <Label htmlFor="user-messages">Jean Marc's Messages</Label>
-                      <Textarea
-                        id="user-messages"
-                        readOnly
-                        value={userMessages}
-                        className="min-h-[200px] font-code text-sm bg-muted/50"
-                        placeholder="Jean Marc's messages will appear here"
-                      />
-                      <Button onClick={() => handleAnalysis(userMessages, 'user')} disabled={pending || !userMessages} size="lg" className="w-full">
-                          {pending && analyzingSource === 'user' ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : "Analyze Jean Marc's Messages"}
-                      </Button>
-                  </div>
-                  <div className="space-y-2">
-                      <Label htmlFor="ai-messages">Gemini's Messages</Label>
-                      <Textarea
-                        id="ai-messages"
-                        readOnly
-                        value={aiMessages}
-                        className="min-h-[200px] font-code text-sm bg-muted/50"
-                        placeholder="Gemini's messages will appear here"
-                      />
-                       <Button onClick={() => handleAnalysis(aiMessages, 'ai')} disabled={pending || !aiMessages} size="lg" className="w-full">
-                          {pending && analyzingSource === 'ai' ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : "Analyze Gemini's Messages"}
-                      </Button>
-                  </div>
-              </div>
-            )}
+          <CardContent className="space-y-4 text-foreground/90 leading-relaxed text-base whitespace-pre-line">
+            {result.analysis}
           </CardContent>
         </Card>
-
-        {result && (
-          <Card className="shadow-lg">
-            <CardHeader>
-              <CardTitle>
-                <FileText className="mr-2 h-6 w-6 inline-block" />
-                Analysis Result
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4 text-foreground/90 leading-relaxed text-base whitespace-pre-line">
-              {result.analysis}
-            </CardContent>
-          </Card>
-        )}
-      </div>
+      )}
     </div>
   );
 }
