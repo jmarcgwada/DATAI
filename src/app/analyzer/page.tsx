@@ -340,12 +340,12 @@ export default function FileAnalyzerPage() {
                   {filteredMessages.map((message) => (
                     <div 
                         key={message.id} 
-                        data-state={message.selected && 'selected'} 
+                        data-state={message.selected ? 'selected' : 'unselected'} 
                         className={cn(
                             "flex items-start gap-4 px-4 py-3 rounded-lg",
-                            message.speaker === 'Jean Marc' && 'bg-secondary/50',
-                            message.speaker === 'Gemini' && 'bg-background',
-                            "data-[state=selected]:bg-primary/20"
+                            message.speaker === 'Jean Marc' && 'bg-secondary',
+                            message.speaker === 'Gemini' && 'bg-muted/50',
+                            "data-[state=selected]:bg-primary/30"
                         )}
                     >
                       <Checkbox
