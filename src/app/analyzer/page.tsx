@@ -21,6 +21,7 @@ export default function FileAnalyzerPage() {
   const [userMessages, setUserMessages] = useState('');
   const [aiMessages, setAiMessages] = useState('');
   const [fileProcessed, setFileProcessed] = useState(false);
+  const [analyzingSource, setAnalyzingSource] = useState<'user' | 'ai' | null>(null);
 
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -32,18 +33,17 @@ export default function FileAnalyzerPage() {
     const aiLines: string[] = [];
 
     for (const line of lines) {
-        if (line.toLowerCase().startsWith('user:')) {
+        const lowerLine = line.toLowerCase();
+        if (lowerLine.startsWith('user:') || lowerLine.startsWith('user ')) {
             currentUser = 'user';
-            userLines.push(line.substring(5).trim());
-        } else if (line.toLowerCase().startsWith('ai:')) {
+            // Handle cases like "user:" or "user "
+            const content = line.substring(line.indexOf(' ') + 1).trim();
+            if (content) userLines.push(content);
+        } else if (lowerLine.startsWith('ai:') || lowerLine.startsWith('ai ')) {
             currentUser = 'ai';
-            aiLines.push(line.substring(3).trim());
-        } else if (line.toLowerCase().startsWith('user ')) {
-             currentUser = 'user';
-             userLines.push(line.substring(5).trim());
-        } else if (line.toLowerCase().startsWith('ai ')) {
-            currentUser = 'ai';
-            aiLines.push(line.substring(3).trim());
+             // Handle cases like "ai:" or "ai "
+            const content = line.substring(line.indexOf(' ') + 1).trim();
+            if (content) aiLines.push(content);
         }
         else {
             if (currentUser === 'user') {
@@ -90,7 +90,7 @@ export default function FileAnalyzerPage() {
     }
   };
 
-  async function handleAnalysis(textContent: string) {
+  async function handleAnalysis(textContent: string, source: 'user' | 'ai') {
     if (!textContent) {
       toast({
         variant: 'destructive',
@@ -101,6 +101,7 @@ export default function FileAnalyzerPage() {
     }
       
     setPending(true);
+    setAnalyzingSource(source);
     setResult(null);
 
     try {
@@ -108,7 +109,7 @@ export default function FileAnalyzerPage() {
       setResult(analysisResult);
       toast({
         title: "Analysis Complete",
-        description: "Your file has been analyzed.",
+        description: `Analysis of ${source} messages is complete.`,
       });
     } catch (error: any) {
       toast({
@@ -118,6 +119,7 @@ export default function FileAnalyzerPage() {
       });
     } finally {
       setPending(false);
+      setAnalyzingSource(null);
     }
   }
 
@@ -163,8 +165,8 @@ export default function FileAnalyzerPage() {
                       className="min-h-[200px] font-code text-sm bg-muted/50"
                       placeholder="User messages will appear here"
                     />
-                    <Button onClick={() => handleAnalysis(userMessages)} disabled={pending || !userMessages} size="lg" className="w-full">
-                        {pending ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : 'Analyze User Messages'}
+                    <Button onClick={() => handleAnalysis(userMessages, 'user')} disabled={pending || !userMessages} size="lg" className="w-full">
+                        {pending && analyzingSource === 'user' ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : 'Analyze User Messages'}
                     </Button>
                 </div>
                 <div className="space-y-2">
@@ -176,8 +178,8 @@ export default function FileAnalyzerPage() {
                       className="min-h-[200px] font-code text-sm bg-muted/50"
                       placeholder="AI messages will appear here"
                     />
-                     <Button onClick={() => handleAnalysis(aiMessages)} disabled={pending || !aiMessages} size="lg" className="w-full">
-                        {pending ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : 'Analyze AI Messages'}
+                     <Button onClick={() => handleAnalysis(aiMessages, 'ai')} disabled={pending || !aiMessages} size="lg" className="w-full">
+                        {pending && analyzingSource === 'ai' ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : 'Analyze AI Messages'}
                     </Button>
                 </div>
             </div>
