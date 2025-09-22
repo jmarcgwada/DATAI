@@ -1,6 +1,9 @@
 import type {Metadata} from 'next';
 import './globals.css';
 import { Toaster } from '@/components/ui/toaster';
+import Link from 'next/link';
+import { Button } from '@/components/ui/button';
+import { Home } from 'lucide-react';
 
 export const metadata: Metadata = {
   title: 'Firebase Studio Tools',
@@ -20,7 +23,19 @@ export default function RootLayout({
         <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&family=Source+Code+Pro&display=swap" rel="stylesheet" />
       </head>
       <body className="font-body antialiased">
-        <main className="container mx-auto max-w-7xl px-4 py-8 md:py-12">
+        <header className="container mx-auto max-w-7xl px-4 py-4 md:py-6">
+            <div className="flex justify-between items-center">
+                <h1 className="text-2xl font-bold">
+                    <Link href="/">Outils d'analyse</Link>
+                </h1>
+                <Button asChild>
+                    <Link href="/analyzer">
+                        <Home className="mr-2 h-4 w-4" /> Accueil
+                    </Link>
+                </Button>
+            </div>
+        </header>
+        <main className="container mx-auto max-w-7xl px-4 pb-8 md:pb-12">
           {children}
         </main>
         <Toaster />
@@ -28,5 +43,3 @@ export default function RootLayout({
     </html>
   );
 }
-
-    

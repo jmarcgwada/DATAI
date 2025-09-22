@@ -17,10 +17,8 @@ import {
   Mic,
   MicOff,
   Send,
-  ArrowLeft,
   Loader2,
   Sparkles,
-  Check,
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import {
@@ -34,7 +32,6 @@ import {
 } from '@/components/ui/dialog';
 import type { AnalyzeNoteOutput } from '@/ai/flows/analyze-note';
 import { analyzeNote } from './actions';
-import { CodeBlock } from '@/components/ui/code-block';
 import { ScrollArea } from '@/components/ui/scroll-area';
 
 
@@ -250,18 +247,7 @@ export default function AssistantPage() {
 
   return (
     <div className="w-full space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <Button variant="ghost" asChild>
-            <Link href="/analyzer">
-              <ArrowLeft className="mr-2 h-4 w-4" />
-              Retour à l'analyseur
-            </Link>
-          </Button>
-          <p className="text-sm text-muted-foreground">Outils / Assistant</p>
-          <h1 className="text-3xl font-bold">Assistant AI</h1>
-        </div>
-      </div>
+       <p className="text-sm text-muted-foreground">Outils / Assistant IA</p>
       
       <Tabs defaultValue="transcription">
         <TabsList className="grid w-full grid-cols-2 sm:w-[400px]">
