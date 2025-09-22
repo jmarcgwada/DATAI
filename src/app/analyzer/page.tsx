@@ -8,7 +8,7 @@ import type { AnalyzeTextOutput } from '@/ai/flows/analyze-text-file';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { Loader2, FileUp, FileText, PlusCircle, MinusCircle, ChevronDown, Copy, Check, Star } from 'lucide-react';
+import { Loader2, FileUp, FileText, PlusCircle, MinusCircle, ChevronDown, Copy, Check, Star, BrainCircuit } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -22,6 +22,7 @@ import {
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { cn } from '@/lib/utils';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import Link from 'next/link';
 
 
 type Message = {
@@ -46,7 +47,7 @@ export default function FileAnalyzerPage() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [speakerFilter, setSpeakerFilter] = useState<'all' | 'Jean Marc' | 'Gemini'>('all');
   const [textFilters, setTextFilters] = useState<TextFilter[]>([{ id: 1, mode: 'contains', value: '' }]);
-  const [isUploadCardOpen, setIsUploadCardOpen] = useState(false);
+  const [isUploadCardOpen, setIsUploadCardOpen] = useState(true);
   const [copiedMessageId, setCopiedMessageId] = useState<number | null>(null);
   const [minMessage, setMinMessage] = useState('');
   const [maxMessage, setMaxMessage] = useState('');
@@ -244,6 +245,15 @@ export default function FileAnalyzerPage() {
 
   return (
     <div className="w-full space-y-8">
+      <div className="flex justify-between items-center">
+        <h1 className="text-3xl font-bold">Outils</h1>
+        <Button asChild variant="outline">
+          <Link href="/assistant">
+            <BrainCircuit className="mr-2 h-4 w-4" />
+            Assistant IA
+          </Link>
+        </Button>
+      </div>
       <Collapsible open={isUploadCardOpen} onOpenChange={setIsUploadCardOpen}>
         <Card className="shadow-lg">
           <CardHeader>
@@ -442,3 +452,5 @@ export default function FileAnalyzerPage() {
 
     
 }
+
+    
