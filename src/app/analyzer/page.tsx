@@ -45,7 +45,7 @@ export default function FileAnalyzerPage() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [speakerFilter, setSpeakerFilter] = useState<'all' | 'Jean Marc' | 'Gemini'>('all');
   const [textFilters, setTextFilters] = useState<TextFilter[]>([{ id: 1, mode: 'contains', value: '' }]);
-  const [isUploadCardOpen, setIsUploadCardOpen] = useState(true);
+  const [isUploadCardOpen, setIsUploadCardOpen] = useState(false);
   const [copiedMessageId, setCopiedMessageId] = useState<number | null>(null);
 
   const { toast } = useToast();
