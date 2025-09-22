@@ -52,46 +52,34 @@ export default function FileAnalyzerPage() {
   };
 
   async function onSubmit(data: FormValues) {
-    const reader = new FileReader();
-    reader.onload = async (e) => {
-      const textContent = e.target?.result as string;
-      if (!textContent) {
-        toast({
-          variant: 'destructive',
-          title: 'File is empty',
-          description: 'Please select a file with content.',
-        });
-        return;
-      }
-      
-      setPending(true);
-      setResult(null);
-
-      try {
-        const analysisResult = await analyzeText(textContent);
-        setResult(analysisResult);
-        toast({
-          title: "Analysis Complete",
-          description: "Your file has been analyzed.",
-        });
-      } catch (error: any) {
-        toast({
-          variant: 'destructive',
-          title: 'An error occurred',
-          description: error.message || 'Something went wrong during analysis.',
-        });
-      } finally {
-        setPending(false);
-      }
-    };
-    reader.onerror = () => {
-       toast({
-          variant: 'destructive',
-          title: 'Error reading file',
-          description: 'Could not read the selected file.',
-        });
+    if (!fileContent) {
+      toast({
+        variant: 'destructive',
+        title: 'File is empty',
+        description: 'Please select a file with content.',
+      });
+      return;
     }
-    reader.readAsText(data.file);
+      
+    setPending(true);
+    setResult(null);
+
+    try {
+      const analysisResult = await analyzeText(fileContent);
+      setResult(analysisResult);
+      toast({
+        title: "Analysis Complete",
+        description: "Your file has been analyzed.",
+      });
+    } catch (error: any) {
+      toast({
+        variant: 'destructive',
+        title: 'An error occurred',
+        description: error.message || 'Something went wrong during analysis.',
+      });
+    } finally {
+      setPending(false);
+    }
   }
 
   return (
