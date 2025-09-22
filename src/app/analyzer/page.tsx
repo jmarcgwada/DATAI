@@ -34,15 +34,13 @@ export default function FileAnalyzerPage() {
 
     for (const line of lines) {
         const lowerLine = line.toLowerCase();
-        if (lowerLine.startsWith('user:') || lowerLine.startsWith('user ')) {
+        if (lowerLine.startsWith('jean marc:') || lowerLine.startsWith('jean marc ')) {
             currentUser = 'user';
-            // Handle cases like "user:" or "user "
-            const content = line.substring(line.indexOf(' ') + 1).trim();
+            const content = line.substring(line.toLowerCase().indexOf('jean marc') + 'jean marc'.length).replace(/^:/, '').trim();
             if (content) userLines.push(content);
-        } else if (lowerLine.startsWith('ai:') || lowerLine.startsWith('ai ')) {
+        } else if (lowerLine.startsWith('gemini:') || lowerLine.startsWith('gemini ')) {
             currentUser = 'ai';
-             // Handle cases like "ai:" or "ai "
-            const content = line.substring(line.indexOf(' ') + 1).trim();
+            const content = line.substring(line.toLowerCase().indexOf('gemini') + 'gemini'.length).replace(/^:/, '').trim();
             if (content) aiLines.push(content);
         }
         else {
@@ -109,7 +107,7 @@ export default function FileAnalyzerPage() {
       setResult(analysisResult);
       toast({
         title: "Analysis Complete",
-        description: `Analysis of ${source} messages is complete.`,
+        description: `Analysis of ${source === 'user' ? 'Jean Marc' : 'Gemini'} messages is complete.`,
       });
     } catch (error: any) {
       toast({
@@ -157,29 +155,29 @@ export default function FileAnalyzerPage() {
           {fileProcessed && (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-2">
-                    <Label htmlFor="user-messages">User Messages</Label>
+                    <Label htmlFor="user-messages">Jean Marc's Messages</Label>
                     <Textarea
                       id="user-messages"
                       readOnly
                       value={userMessages}
                       className="min-h-[200px] font-code text-sm bg-muted/50"
-                      placeholder="User messages will appear here"
+                      placeholder="Jean Marc's messages will appear here"
                     />
                     <Button onClick={() => handleAnalysis(userMessages, 'user')} disabled={pending || !userMessages} size="lg" className="w-full">
-                        {pending && analyzingSource === 'user' ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : 'Analyze User Messages'}
+                        {pending && analyzingSource === 'user' ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : 'Analyze Jean Marc\'s Messages'}
                     </Button>
                 </div>
                 <div className="space-y-2">
-                    <Label htmlFor="ai-messages">AI Messages</Label>
+                    <Label htmlFor="ai-messages">Gemini's Messages</Label>
                     <Textarea
                       id="ai-messages"
                       readOnly
                       value={aiMessages}
                       className="min-h-[200px] font-code text-sm bg-muted/50"
-                      placeholder="AI messages will appear here"
+                      placeholder="Gemini's messages will appear here"
                     />
                      <Button onClick={() => handleAnalysis(aiMessages, 'ai')} disabled={pending || !aiMessages} size="lg" className="w-full">
-                        {pending && analyzingSource === 'ai' ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : 'Analyze AI Messages'}
+                        {pending && analyzingSource === 'ai' ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : 'Analyze Gemini\'s Messages'}
                     </Button>
                 </div>
             </div>
