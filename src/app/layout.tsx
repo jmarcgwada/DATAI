@@ -22,7 +22,7 @@ export default function RootLayout({
       </head>
       <body className="font-body antialiased">
         <AppHeader />
-        <main className="container mx-auto max-w-4xl px-4 pb-16">
+        <main className="container mx-auto max-w-7xl px-4 pb-16">
           {children}
         </main>
         <Toaster />
