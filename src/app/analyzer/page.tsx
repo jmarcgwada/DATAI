@@ -47,8 +47,8 @@ export default function FileAnalyzerPage() {
   const [textFilters, setTextFilters] = useState<TextFilter[]>([{ id: 1, mode: 'contains', value: '' }]);
   const [isUploadCardOpen, setIsUploadCardOpen] = useState(false);
   const [copiedMessageId, setCopiedMessageId] = useState<number | null>(null);
-  const [minMessage, setMinMessage] = useState<string>('');
-  const [maxMessage, setMaxMessage] = useState<string>('');
+  const [minMessage, setMinMessage] = useState('');
+  const [maxMessage, setMaxMessage] = useState('');
 
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -307,7 +307,7 @@ export default function FileAnalyzerPage() {
                     <div className="flex flex-col gap-2 items-end">
                          <div className="flex flex-col gap-2">
                             {textFilters.map((filter, index) => (
-                                 <div key={filter.id} className="flex items-end gap-2">
+                                 <div key={filter.id} className="flex items-center gap-2">
                                     <Select 
                                         value={filter.mode} 
                                         onValueChange={(value) => updateTextFilter(filter.id, { mode: value as any })}
@@ -326,15 +326,16 @@ export default function FileAnalyzerPage() {
                                         onChange={(e) => updateTextFilter(filter.id, { value: e.target.value })}
                                         className="w-full sm:w-[200px]"
                                     />
-                                    <Button variant="ghost" size="icon" onClick={() => removeTextFilter(filter.id)} disabled={textFilters.length <= 1 && index === 0}>
+                                    <Button variant="ghost" size="icon" onClick={() => removeTextFilter(filter.id)} disabled={textFilters.length === 1 && filter.value.trim() === ''}>
                                         <MinusCircle className="h-4 w-4 text-destructive" />
                                     </Button>
+                                     {index === textFilters.length - 1 && (
+                                        <Button variant="ghost" size="icon" onClick={addTextFilter}>
+                                            <PlusCircle className="h-4 w-4 text-primary" />
+                                        </Button>
+                                    )}
                                 </div>
                             ))}
-                            <Button variant="outline" size="sm" onClick={addTextFilter} className="w-fit self-start">
-                                <PlusCircle className="mr-2 h-4 w-4" />
-                                Ajouter un filtre
-                            </Button>
                         </div>
                     </div>
                 </div>
