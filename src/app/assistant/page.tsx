@@ -33,7 +33,7 @@ import {
   DialogClose,
 } from '@/components/ui/dialog';
 import type { AnalyzeNoteOutput } from '@/ai/flows/analyze-note';
-import { analyzeNote, saveNote } from './actions';
+import { analyzeNote } from './actions';
 import { CodeBlock } from '@/components/ui/code-block';
 import { ScrollArea } from '@/components/ui/scroll-area';
 
@@ -213,17 +213,27 @@ export default function AssistantPage() {
     }
     setIsSaving(true);
     try {
-      const noteId = await saveNote(transcription);
+      const existingNotesRaw = localStorage.getItem('saved_notes');
+      const existingNotes = existingNotesRaw ? JSON.parse(existingNotesRaw) : [];
+      const newNote = {
+        id: `note-${Date.now()}`,
+        content: transcription,
+        createdAt: new Date().toISOString(),
+        title: `Note du ${new Date().toLocaleDateString('fr-FR')}`
+      };
+      const updatedNotes = [...existingNotes, newNote];
+      localStorage.setItem('saved_notes', JSON.stringify(updatedNotes));
+
       toast({
         title: 'Note enregistrée !',
-        description: `La note a été sauvegardée avec l'ID : ${noteId}`,
+        description: `La note a été sauvegardée localement.`,
       });
       handleClearText();
     } catch (error: any) {
        toast({
         variant: 'destructive',
         title: 'Erreur d\'enregistrement',
-        description: error.message || 'Une erreur est survenue.',
+        description: error.message || 'Une erreur est survenue lors de la sauvegarde locale.',
       });
     } finally {
       setIsSaving(false);

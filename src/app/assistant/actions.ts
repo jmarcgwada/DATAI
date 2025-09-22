@@ -2,8 +2,6 @@
 
 import { analyzeNote as analyzeNoteFlow } from '@/ai/flows/analyze-note';
 import type { AnalyzeNoteInput, AnalyzeNoteOutput } from '@/ai/flows/analyze-note';
-import { db } from '@/lib/firebase';
-import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 
 
 export async function analyzeNote(noteContent: string): Promise<AnalyzeNoteOutput> {
@@ -19,20 +17,14 @@ export async function analyzeNote(noteContent: string): Promise<AnalyzeNoteOutpu
   }
 }
 
+// This is now a placeholder as saving is handled client-side with localStorage.
+// The function is kept to avoid breaking imports, but it does nothing.
 export async function saveNote(noteContent: string): Promise<string> {
   if (!noteContent || noteContent.trim().length === 0) {
     throw new Error("Note content cannot be empty.");
   }
-  try {
-    // For now, we save the raw content as a new 'conversation'
-    const docRef = await addDoc(collection(db, 'conversations'), {
-        name: `Note du ${new Date().toLocaleDateString('fr-FR')}`,
-        createdAt: serverTimestamp(),
-        rawContent: noteContent, // We can store the raw text, or individual messages if we parse it
-    });
-    return docRef.id;
-  } catch (e) {
-    console.error("Error adding document: ", e);
-    throw new Error('Failed to save the note to the database.');
-  }
+  // In a real app, you might want to log this or handle it differently.
+  // For now, we'll just return a success-like message.
+  console.log("saveNote was called, but persistence is handled by localStorage on the client.");
+  return `local-save-${Date.now()}`;
 }

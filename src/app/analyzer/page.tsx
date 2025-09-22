@@ -3,14 +3,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { analyzeText } from './actions';
 import type { AnalyzeTextOutput } from '@/ai/flows/analyze-text-file';
-import { 
-  importMessagesFromFile, 
-  getMessages,
-  toggleFavoriteMessage,
-  clearAllMessages
-} from './firestore-actions';
-import type { Message } from './firestore-actions';
-
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -49,6 +41,53 @@ type TextFilter = {
     value: string;
 }
 
+export type Message = {
+  id: string;
+  speaker: 'Jean Marc' | 'Gemini' | 'Unknown';
+  content: string;
+  order: number;
+  favorited: boolean;
+  selected?: boolean; // Front-end state
+};
+
+
+// Helper to parse messages from a text file
+const parseMessagesFromText = (text: string): Omit<Message, 'id'>[] => {
+    const lines = text.split('\n');
+    let currentSpeaker: 'Jean Marc' | 'Gemini' | 'Unknown' = 'Unknown';
+    const messageList: Omit<Message, 'id'>[] = [];
+    let order = 1;
+
+    const finalizeMessage = () => {
+      if (messageContent.length > 0 && currentSpeaker !== 'Unknown') {
+        messageList.push({
+          speaker: currentSpeaker,
+          content: messageContent.join('\n').trim(),
+          order: order++,
+          favorited: false,
+        });
+        messageContent = [];
+      }
+    };
+
+    let messageContent: string[] = [];
+    for (const line of lines) {
+      const trimmedLine = line.trim();
+      if (trimmedLine.toLowerCase().startsWith('jean marc')) {
+        finalizeMessage();
+        currentSpeaker = 'Jean Marc';
+      } else if (trimmedLine.toLowerCase().startsWith('gemini')) {
+        finalizeMessage();
+        currentSpeaker = 'Gemini';
+      } else if (currentSpeaker !== 'Unknown') {
+        messageContent.push(line);
+      }
+    }
+    finalizeMessage();
+    return messageList;
+};
+
+
 export default function FileAnalyzerPage() {
   const [result, setResult] = useState<AnalyzeTextOutput | null>(null);
   const [pending, setPending] = useState(false);
@@ -67,27 +106,44 @@ export default function FileAnalyzerPage() {
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
   
+  // Load messages from localStorage on initial render
   useEffect(() => {
-    const fetchMessages = async () => {
-      setIsLoading(true);
-      try {
-        const fetchedMessages = await getMessages();
-        setMessages(fetchedMessages);
-        if(fetchedMessages.length > 0) {
+    setIsLoading(true);
+    try {
+      const storedMessages = localStorage.getItem('conversation_messages');
+      if (storedMessages) {
+        const parsedMessages = JSON.parse(storedMessages);
+        setMessages(parsedMessages);
+        if (parsedMessages.length > 0) {
           setIsUploadCardOpen(false);
         }
-      } catch (error) {
-        toast({
-          variant: 'destructive',
-          title: 'Erreur de chargement',
-          description: "Impossible de charger les messages depuis la base de données.",
-        });
-      } finally {
-        setIsLoading(false);
       }
-    };
-    fetchMessages();
+    } catch (error) {
+       toast({
+          variant: 'destructive',
+          title: 'Erreur de chargement local',
+          description: "Impossible de charger les messages depuis le localStorage.",
+        });
+    } finally {
+        setIsLoading(false);
+    }
   }, [toast]);
+
+  // Persist messages to localStorage whenever they change
+  useEffect(() => {
+    try {
+        if (!isLoading) { // Don't save during initial load
+            localStorage.setItem('conversation_messages', JSON.stringify(messages));
+        }
+    } catch (error) {
+        toast({
+            variant: 'destructive',
+            title: 'Erreur de sauvegarde locale',
+            description: "Impossible de sauvegarder les messages dans le localStorage.",
+        });
+    }
+  }, [messages, isLoading, toast]);
+
 
   const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -109,12 +165,33 @@ export default function FileAnalyzerPage() {
       
       try {
         setPending(true);
-        const importedMessages = await importMessagesFromFile(file);
-        setMessages(importedMessages);
+        const text = await file.text();
+        if (!text) {
+            throw new Error('File is empty');
+        }
+
+        const parsedMessages = parseMessagesFromText(text);
+        
+        if (parsedMessages.length === 0) {
+            throw new Error('No messages could be parsed from the file.');
+        }
+
+        let maxOrder = 0;
+        if (messages.length > 0) {
+          maxOrder = Math.max(...messages.map(m => m.order));
+        }
+        
+        const newMessages: Message[] = parsedMessages.map((msg, index) => ({
+            ...msg,
+            id: `msg-${Date.now()}-${index}`,
+            order: maxOrder + msg.order,
+        }));
+
+        setMessages(prev => [...prev, ...newMessages]);
         setIsUploadCardOpen(false); 
         toast({
           title: 'Importation réussie',
-          description: `${importedMessages.length} messages ont été importés et sauvegardés.`,
+          description: `${newMessages.length} messages ont été ajoutés à la conversation.`,
         });
       } catch (e: any) {
          setError(e.message || "Erreur lors de l'importation du fichier.");
@@ -141,25 +218,11 @@ export default function FileAnalyzerPage() {
   };
   
   const handleFavoriteChange = async (id: string) => {
-    // Optimistic UI update
-    const originalMessages = messages;
     setMessages(
       messages.map((msg) =>
         msg.id === id ? { ...msg, favorited: !msg.favorited } : msg
       )
     );
-
-    try {
-      await toggleFavoriteMessage(id);
-    } catch (error) {
-       // Revert UI on error
-       setMessages(originalMessages);
-       toast({
-         variant: 'destructive',
-         title: 'Erreur',
-         description: 'Impossible de mettre à jour le favori.',
-       });
-    }
   };
 
   const handleSelectAll = (checked: boolean) => {
@@ -243,24 +306,12 @@ export default function FileAnalyzerPage() {
   }
   
   const handleClearConversation = async () => {
-    setPending(true);
-    try {
-      await clearAllMessages();
       setMessages([]);
       toast({
         title: 'Conversation vidée',
-        description: 'Tous les messages ont été supprimés de la base de données.',
+        description: 'Tous les messages ont été supprimés.',
       });
       setIsUploadCardOpen(true);
-    } catch (error) {
-       toast({
-         variant: 'destructive',
-         title: 'Erreur',
-         description: 'Impossible de vider la conversation.',
-       });
-    } finally {
-      setPending(false);
-    }
   }
 
 
@@ -310,7 +361,7 @@ export default function FileAnalyzerPage() {
               <AlertDialogHeader>
                 <AlertDialogTitle>Êtes-vous absolument sûr ?</AlertDialogTitle>
                 <AlertDialogDescription>
-                  Cette action est irréversible. Tous les messages de la conversation seront définitivement supprimés de la base de données.
+                  Cette action est irréversible. Tous les messages de la conversation seront définitivement supprimés de votre navigateur.
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
@@ -335,7 +386,7 @@ export default function FileAnalyzerPage() {
               <ChevronDown className={cn("h-6 w-6 transition-transform", isUploadCardOpen && "rotate-180")} />
             </CollapsibleTrigger>
             <CardDescription>
-              Importez un fichier .txt pour sauvegarder et analyser une nouvelle conversation. Les messages existants seront conservés.
+              Importez un fichier .txt pour ajouter des messages à la conversation existante.
             </CardDescription>
           </CardHeader>
           <CollapsibleContent>
