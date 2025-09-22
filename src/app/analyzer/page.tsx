@@ -298,18 +298,24 @@ export default function FileAnalyzerPage() {
                     </div>
                 </div>
                 <div className="grid grid-cols-3 items-end gap-4">
-                    <div className="flex flex-col gap-2 items-start">
-                        <Label className="font-semibold">Filtrer par interlocuteur :</Label>
-                        <Select value={speakerFilter} onValueChange={(value) => setSpeakerFilter(value as any)}>
-                            <SelectTrigger className="w-full sm:w-[200px]">
-                                <SelectValue placeholder="Filtrer par auteur" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value="all">Tous les messages</SelectItem>
-                                <SelectItem value="Jean Marc">Jean Marc seulement</SelectItem>
-                                <SelectItem value="Gemini">Gemini seulement</SelectItem>
-                            </SelectContent>
-                        </Select>
+                    <div className="flex flex-col items-start gap-2">
+                         <Label className="font-semibold">Filtrer par :</Label>
+                         <div className="flex items-center gap-2">
+                            <Select value={speakerFilter} onValueChange={(value) => setSpeakerFilter(value as any)}>
+                                <SelectTrigger className="w-full sm:w-[150px]">
+                                    <SelectValue placeholder="Auteur" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="all">Tous</SelectItem>
+                                    <SelectItem value="Jean Marc">Jean Marc</SelectItem>
+                                    <SelectItem value="Gemini">Gemini</SelectItem>
+                                </SelectContent>
+                            </Select>
+                            <Button variant={showOnlyFavorites ? "secondary" : "ghost"} onClick={() => setShowOnlyFavorites(!showOnlyFavorites)} className="shrink-0">
+                                <Star className={cn("mr-2 h-4 w-4", showOnlyFavorites && "fill-yellow-400 text-yellow-500")} />
+                                Favoris
+                            </Button>
+                        </div>
                     </div>
                      <div className="flex items-center justify-center gap-2">
                         <Label htmlFor="min-msg" className="font-semibold">N° de</Label>
@@ -351,12 +357,6 @@ export default function FileAnalyzerPage() {
                             ))}
                         </div>
                     </div>
-                </div>
-                 <div className="flex items-center">
-                    <Button variant={showOnlyFavorites ? "secondary" : "ghost"} onClick={() => setShowOnlyFavorites(!showOnlyFavorites)}>
-                        <Star className={cn("mr-2 h-4 w-4", showOnlyFavorites && "fill-yellow-400 text-yellow-500")} />
-                        Favoris
-                    </Button>
                 </div>
             </CardHeader>
             <CardContent>
