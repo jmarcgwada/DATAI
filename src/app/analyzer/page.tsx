@@ -28,18 +28,17 @@ export default function FileAnalyzerPage() {
 
   const separateMessages = (text: string) => {
     const lines = text.split('\n');
-    let currentUser = '';
+    let currentUser: 'user' | 'ai' | null = null;
     const userLines: string[] = [];
     const aiLines: string[] = [];
 
     for (const line of lines) {
         const lowerLine = line.toLowerCase().trim();
-        if (lowerLine === 'jean marc' || lowerLine === 'jean marc:') {
+        if (lowerLine.startsWith('jean marc')) {
             currentUser = 'user';
-        } else if (lowerLine === 'gemini' || lowerLine === 'gemini:') {
+        } else if (lowerLine.startsWith('gemini')) {
             currentUser = 'ai';
-        }
-        else {
+        } else if (currentUser) {
             if (currentUser === 'user') {
                 userLines.push(line);
             } else if (currentUser === 'ai') {
@@ -47,7 +46,7 @@ export default function FileAnalyzerPage() {
             }
         }
     }
-    // We remove the first empty lines that might exist
+    
     while(userLines.length > 0 && userLines[0].trim() === '') {
         userLines.shift();
     }
@@ -126,82 +125,84 @@ export default function FileAnalyzerPage() {
   }
 
   return (
-    <div className="space-y-12">
-      <Card className="shadow-lg">
-        <CardHeader>
-          <CardTitle className="text-2xl">Analyze a Conversation File</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-6">
-          <div className="space-y-2">
-            <Label htmlFor="file-upload">Text File (.txt)</Label>
-            <div className="relative">
-              <Input
-                type="file"
-                ref={fileInputRef}
-                onChange={handleFileChange}
-                accept=".txt"
-                className="hidden"
-                id="file-upload"
-              />
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => fileInputRef.current?.click()}
-                className="w-full"
-              >
-                <FileUp className="mr-2 h-4 w-4" />
-                {fileName || 'Select a .txt file'}
-              </Button>
-            </div>
-            {error && <p className="text-sm font-medium text-destructive">{error}</p>}
-          </div>
-            
-          {fileProcessed && (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="space-y-2">
-                    <Label htmlFor="user-messages">Jean Marc's Messages</Label>
-                    <Textarea
-                      id="user-messages"
-                      readOnly
-                      value={userMessages}
-                      className="min-h-[200px] font-code text-sm bg-muted/50"
-                      placeholder="Jean Marc's messages will appear here"
-                    />
-                    <Button onClick={() => handleAnalysis(userMessages, 'user')} disabled={pending || !userMessages} size="lg" className="w-full">
-                        {pending && analyzingSource === 'user' ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : 'Analyze Jean Marc\'s Messages'}
-                    </Button>
-                </div>
-                <div className="space-y-2">
-                    <Label htmlFor="ai-messages">Gemini's Messages</Label>
-                    <Textarea
-                      id="ai-messages"
-                      readOnly
-                      value={aiMessages}
-                      className="min-h-[200px] font-code text-sm bg-muted/50"
-                      placeholder="Gemini's messages will appear here"
-                    />
-                     <Button onClick={() => handleAnalysis(aiMessages, 'ai')} disabled={pending || !aiMessages} size="lg" className="w-full">
-                        {pending && analyzingSource === 'ai' ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : 'Analyze Gemini\'s Messages'}
-                    </Button>
-                </div>
-            </div>
-          )}
-        </CardContent>
-      </Card>
-
-      {result && (
+    <div className="w-full">
+      <div className="space-y-12">
         <Card className="shadow-lg">
           <CardHeader>
-            <CardTitle>
-              <FileText className="mr-2 h-6 w-6 inline-block" />
-              Analysis Result
-            </CardTitle>
+            <CardTitle className="text-2xl">Analyze a Conversation File</CardTitle>
           </CardHeader>
-          <CardContent className="space-y-4 text-foreground/90 leading-relaxed text-base whitespace-pre-line">
-            {result.analysis}
+          <CardContent className="space-y-6">
+            <div className="space-y-2">
+              <Label htmlFor="file-upload">Text File (.txt)</Label>
+              <div className="relative">
+                <Input
+                  type="file"
+                  ref={fileInputRef}
+                  onChange={handleFileChange}
+                  accept=".txt"
+                  className="hidden"
+                  id="file-upload"
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => fileInputRef.current?.click()}
+                  className="w-full"
+                >
+                  <FileUp className="mr-2 h-4 w-4" />
+                  {fileName || 'Select a .txt file'}
+                </Button>
+              </div>
+              {error && <p className="text-sm font-medium text-destructive">{error}</p>}
+            </div>
+              
+            {fileProcessed && (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div className="space-y-2">
+                      <Label htmlFor="user-messages">Jean Marc's Messages</Label>
+                      <Textarea
+                        id="user-messages"
+                        readOnly
+                        value={userMessages}
+                        className="min-h-[200px] font-code text-sm bg-muted/50"
+                        placeholder="Jean Marc's messages will appear here"
+                      />
+                      <Button onClick={() => handleAnalysis(userMessages, 'user')} disabled={pending || !userMessages} size="lg" className="w-full">
+                          {pending && analyzingSource === 'user' ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : "Analyze Jean Marc's Messages"}
+                      </Button>
+                  </div>
+                  <div className="space-y-2">
+                      <Label htmlFor="ai-messages">Gemini's Messages</Label>
+                      <Textarea
+                        id="ai-messages"
+                        readOnly
+                        value={aiMessages}
+                        className="min-h-[200px] font-code text-sm bg-muted/50"
+                        placeholder="Gemini's messages will appear here"
+                      />
+                       <Button onClick={() => handleAnalysis(aiMessages, 'ai')} disabled={pending || !aiMessages} size="lg" className="w-full">
+                          {pending && analyzingSource === 'ai' ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : "Analyze Gemini's Messages"}
+                      </Button>
+                  </div>
+              </div>
+            )}
           </CardContent>
         </Card>
-      )}
+
+        {result && (
+          <Card className="shadow-lg">
+            <CardHeader>
+              <CardTitle>
+                <FileText className="mr-2 h-6 w-6 inline-block" />
+                Analysis Result
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4 text-foreground/90 leading-relaxed text-base whitespace-pre-line">
+              {result.analysis}
+            </CardContent>
+          </Card>
+        )}
+      </div>
     </div>
   );
 }
