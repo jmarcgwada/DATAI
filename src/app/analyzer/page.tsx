@@ -36,6 +36,7 @@ export default function FileAnalyzerPage() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [filter, setFilter] = useState<'all' | 'Jean Marc' | 'Gemini'>('all');
   const [textFilter, setTextFilter] = useState('');
+  const [textFilterMode, setTextFilterMode] = useState<'contains' | 'not-contains'>('contains');
   
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -157,7 +158,13 @@ export default function FileAnalyzerPage() {
 
   const filteredMessages = messages.filter(message => {
     const speakerMatch = filter === 'all' || message.speaker === filter;
-    const textMatch = textFilter.trim() === '' || message.content.toLowerCase().includes(textFilter.toLowerCase());
+    
+    let textMatch = true;
+    if (textFilter.trim() !== '') {
+        const hasText = message.content.toLowerCase().includes(textFilter.toLowerCase());
+        textMatch = textFilterMode === 'contains' ? hasText : !hasText;
+    }
+
     return speakerMatch && textMatch;
   });
   
@@ -212,12 +219,23 @@ export default function FileAnalyzerPage() {
                             <SelectItem value="Gemini">Gemini seulement</SelectItem>
                         </SelectContent>
                     </Select>
-                    <Input
-                        placeholder="Filtrer par mot-clé..."
-                        value={textFilter}
-                        onChange={(e) => setTextFilter(e.target.value)}
-                        className="w-full sm:w-[250px]"
-                    />
+                    <div className="flex items-center gap-2">
+                        <Select value={textFilterMode} onValueChange={(value) => setTextFilterMode(value as any)}>
+                            <SelectTrigger className="w-full sm:w-[150px]">
+                                <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="contains">Contient</SelectItem>
+                                <SelectItem value="not-contains">Ne contient pas</SelectItem>
+                            </SelectContent>
+                        </Select>
+                        <Input
+                            placeholder="Filtrer par mot-clé..."
+                            value={textFilter}
+                            onChange={(e) => setTextFilter(e.target.value)}
+                            className="w-full sm:w-[250px]"
+                        />
+                    </div>
                 </div>
                 <Button onClick={handleAnalysis} disabled={pending || !isSomeSelected} size="lg" className="ml-auto">
                     {pending ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : "Analyser la sélection"}
