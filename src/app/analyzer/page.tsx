@@ -60,7 +60,6 @@ export default function FileAnalyzerPage() {
     const lines = text.split('\n');
     let currentSpeaker: 'Jean Marc' | 'Gemini' | 'Unknown' = 'Unknown';
     const messageList: Message[] = [];
-    let messageContent: string[] = [];
     let messageId = 0;
 
     const finalizeMessage = () => {
@@ -76,6 +75,7 @@ export default function FileAnalyzerPage() {
       }
     };
 
+    let messageContent: string[] = [];
     for (const line of lines) {
       if (line.trim().toLowerCase().startsWith('jean marc')) {
         finalizeMessage();
@@ -452,5 +452,7 @@ export default function FileAnalyzerPage() {
 
     
 }
+
+    
 
     
