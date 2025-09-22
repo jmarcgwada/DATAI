@@ -255,7 +255,7 @@ export default function FileAnalyzerPage() {
                   <Button
                     type="button"
                     variant="outline"
-                    onClick={() => fileInput.current?.click()}
+                    onClick={() => fileInputRef.current?.click()}
                     className="w-full justify-start text-left font-normal"
                   >
                     <FileUp className="mr-2 h-4 w-4" />
@@ -412,5 +412,7 @@ export default function FileAnalyzerPage() {
 
     
 }
+
+    
 
     
