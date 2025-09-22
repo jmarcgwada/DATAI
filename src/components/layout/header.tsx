@@ -11,9 +11,6 @@ export function AppHeader() {
             <div className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary">
               <FileText className="h-6 w-6" />
             </div>
-            <h1 className="font-headline text-2xl font-bold tracking-tight text-foreground md:text-3xl">
-              File Analyzer
-            </h1>
           </Link>
         </div>
       </div>
