@@ -264,7 +264,7 @@ export default function FileAnalyzerPage() {
 
       {messages.length > 0 && (
         <Card>
-            <CardHeader className="flex flex-col gap-4">
+            <CardHeader className="sticky top-0 z-10 flex flex-col gap-4 border-b bg-background/95 backdrop-blur">
                 <div className="flex flex-row items-center justify-between gap-4 flex-wrap">
                     <CardTitle>Détail de la conversation ({filteredMessages.length} / {messages.length})</CardTitle>
                     <div className="flex gap-2 ml-auto">
@@ -343,8 +343,8 @@ export default function FileAnalyzerPage() {
                         data-state={message.selected ? 'selected' : 'unselected'} 
                         className={cn(
                             "flex items-start gap-4 px-4 py-3 rounded-lg",
-                            message.speaker === 'Jean Marc' && 'bg-secondary',
-                            message.speaker === 'Gemini' && 'bg-muted/50',
+                            message.speaker === 'Jean Marc' && 'bg-blue-100',
+                            message.speaker === 'Gemini' && 'bg-purple-100',
                             "data-[state=selected]:bg-primary/30"
                         )}
                     >
