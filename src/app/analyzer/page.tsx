@@ -6,7 +6,7 @@ import { analyzeText } from './actions';
 import type { AnalyzeTextOutput } from '@/ai/flows/analyze-text-file';
 
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Loader2, FileUp, FileText, PlusCircle, MinusCircle, ChevronDown, Copy, Check } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
@@ -379,10 +379,10 @@ export default function FileAnalyzerPage() {
       {result && (
         <Card className="shadow-lg">
           <CardHeader>
-            <CardTitle>
-              <FileText className="mr-2 h-6 w-6 inline-block" />
-              Résultat de l'analyse
-            </CardTitle>
+            <div className="flex items-center gap-2">
+              <FileText className="h-6 w-6" />
+              <h3 className="text-xl font-semibold">Résultat de l'analyse</h3>
+            </div>
           </CardHeader>
           <CardContent className="space-y-4 text-foreground/90 leading-relaxed text-base whitespace-pre-line">
             {result.analysis}
@@ -392,3 +392,5 @@ export default function FileAnalyzerPage() {
     </div>
   );
 }
+
+    
