@@ -43,7 +43,7 @@ Your task is to analyze this conversation and provide a detailed breakdown.
 Analyze the following aspects:
 1.  **Project Goal & Functionality:** Based on the conversation, what was the intended purpose of the project? Summarize the key features and how it was supposed to work.
 2.  **User's Primary Goal in Session:** What was the user specifically trying to achieve during this conversation?
-3.  **Conversation Summary:** Summarize the key steps and actions taken. Clearly distinguish between the user's requests ('User') and the AI's responses ('AI').
+3.  **Conversation Summary:** First, isolate and clearly distinguish the messages from the 'User' and the 'AI'. Then, summarize the key steps and actions taken in the conversation.
 4.  **Errors and Misunderstandings:** Were there any errors in the code, or misunderstandings between the user and the AI? Point them out.
 5.  **Prompt Improvement Suggestions:** How could the user have phrased their prompts better to get a more accurate or faster response? Provide specific examples of improved prompts.
 6.  **Final Outcome:** What was the final state of the project or task? Was the user's goal accomplished?
