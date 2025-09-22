@@ -41,13 +41,14 @@ The following text contains a conversation between a user and a Firebase AI assi
 Your task is to analyze this conversation and provide a detailed breakdown.
 
 Analyze the following aspects:
-1.  **User's Primary Goal:** What was the user trying to achieve in this session?
-2.  **Conversation Summary:** Briefly summarize the key steps and actions taken by both the user and the AI.
-3.  **Errors and Misunderstandings:** Were there any errors in the code, or misunderstandings between the user and the AI? Point them out.
-4.  **Prompt Improvement Suggestions:** How could the user have phrased their prompts better to get a more accurate or faster response? Provide specific examples of improved prompts.
-5.  **Final Outcome:** What was the final state of the project or task? Was the user's goal accomplished?
+1.  **Project Goal & Functionality:** Based on the conversation, what was the intended purpose of the project? Summarize the key features and how it was supposed to work.
+2.  **User's Primary Goal in Session:** What was the user specifically trying to achieve during this conversation?
+3.  **Conversation Summary:** Summarize the key steps and actions taken. Clearly distinguish between the user's requests ('User') and the AI's responses ('AI').
+4.  **Errors and Misunderstandings:** Were there any errors in the code, or misunderstandings between the user and the AI? Point them out.
+5.  **Prompt Improvement Suggestions:** How could the user have phrased their prompts better to get a more accurate or faster response? Provide specific examples of improved prompts.
+6.  **Final Outcome:** What was the final state of the project or task? Was the user's goal accomplished?
 
-Provide the analysis in a clear, structured format.
+Provide the analysis in a clear, structured format using Markdown.
 
 Conversation Text:
 {{{textContent}}}
