@@ -7,7 +7,6 @@ import { z } from 'zod';
 import type { GenerateProjectSummaryOutput } from '@/ai/flows/generate-project-summary';
 import { getProjectAnalysis } from '@/app/actions';
 
-import { AppHeader } from '@/components/layout/header';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
@@ -32,7 +31,17 @@ export default function Home() {
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      databaseSchema: '',
+      databaseSchema: `Mon application de blog aura deux collections : "auteurs" et "articles".
+
+Un "auteur" a :
+- un nom (chaîne de caractères)
+- une biographie (texte)
+
+Un "article" a :
+- un titre (chaîne de caractères)
+- un contenu (texte long)
+- une date de publication (horodatage)
+- l'ID de l'auteur (référence)`,
     },
   });
 
@@ -80,97 +89,94 @@ export default function Home() {
   };
 
   return (
-    <div className="min-h-screen bg-background font-body text-foreground">
-      <AppHeader />
-      <main className="container mx-auto max-w-4xl px-4 pb-16">
-        <Card className="shadow-lg border-2 border-transparent focus-within:border-primary transition-colors duration-300">
-          <CardHeader>
-            <CardTitle className="text-2xl">Enter Database Schema</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <Form {...form}>
-              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-                <FormField
-                  control={form.control}
-                  name="databaseSchema"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel className="sr-only">Firebase Schema</FormLabel>
-                      <FormControl>
-                        <Textarea
-                          placeholder={`Décrivez vos modèles de données ici. Par exemple, pour un blog :\n\nMon application de blog aura deux collections : "auteurs" et "articles".\n\nUn "auteur" a :\n- un nom (chaîne de caractères)\n- une biographie (texte)\n\nUn "article" a :\n- un titre (chaîne de caractères)\n- un contenu (texte long)\n- une date de publication (horodatage)\n- l'ID de l'auteur (référence)`}
-                          className="min-h-[250px] font-code text-sm"
-                          {...field}
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <Button type="submit" disabled={pending} size="lg" className="w-full sm:w-auto">
-                  {pending ? (
-                    <>
-                      <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-                      Analyzing...
-                    </>
-                  ) : (
-                    'Generate Analysis'
-                  )}
-                </Button>
-              </form>
-            </Form>
-          </CardContent>
-        </Card>
+    <>
+      <Card className="shadow-lg border-2 border-transparent focus-within:border-primary transition-colors duration-300">
+        <CardHeader>
+          <CardTitle className="text-2xl">Enter Database Schema</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <Form {...form}>
+            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+              <FormField
+                control={form.control}
+                name="databaseSchema"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="sr-only">Firebase Schema</FormLabel>
+                    <FormControl>
+                      <Textarea
+                        placeholder={`Décrivez vos modèles de données ici. Par exemple, pour un blog :\n\nMon application de blog aura deux collections : "auteurs" et "articles".\n\nUn "auteur" a :\n- un nom (chaîne de caractères)\n- une biographie (texte)\n\nUn "article" a :\n- un titre (chaîne de caractères)\n- un contenu (texte long)\n- une date de publication (horodatage)\n- l'ID de l'auteur (référence)`}
+                        className="min-h-[250px] font-code text-sm"
+                        {...field}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <Button type="submit" disabled={pending} size="lg" className="w-full sm:w-auto">
+                {pending ? (
+                  <>
+                    <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                    Analyzing...
+                  </>
+                ) : (
+                  'Generate Analysis'
+                )}
+              </Button>
+            </form>
+          </Form>
+        </CardContent>
+      </Card>
 
-        {result && (
-          <div className="mt-12">
-            <Tabs defaultValue="summary" className="w-full">
-              <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 mb-4">
-                <TabsList>
-                  <TabsTrigger value="summary">
-                    <FileText className="mr-2 h-4 w-4" />
-                    Project Summary
-                  </TabsTrigger>
-                  <TabsTrigger value="code">
-                    <Code className="mr-2 h-4 w-4" />
-                    Generated Code
-                  </TabsTrigger>
-                </TabsList>
-                 <div className="flex gap-2">
-                  <Button variant="outline" size="sm" onClick={handleDownloadSummary}>
-                    <Download className="mr-2 h-4 w-4" />
-                    Summary
-                  </Button>
-                  <Button variant="outline" size="sm" onClick={handleDownloadCode}>
-                    <Download className="mr-2 h-4 w-4" />
-                    Code
-                  </Button>
-                </div>
+      {result && (
+        <div className="mt-12">
+          <Tabs defaultValue="summary" className="w-full">
+            <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 mb-4">
+              <TabsList>
+                <TabsTrigger value="summary">
+                  <FileText className="mr-2 h-4 w-4" />
+                  Project Summary
+                </TabsTrigger>
+                <TabsTrigger value="code">
+                  <Code className="mr-2 h-4 w-4" />
+                  Generated Code
+                </TabsTrigger>
+              </TabsList>
+               <div className="flex gap-2">
+                <Button variant="outline" size="sm" onClick={handleDownloadSummary}>
+                  <Download className="mr-2 h-4 w-4" />
+                  Summary
+                </Button>
+                <Button variant="outline" size="sm" onClick={handleDownloadCode}>
+                  <Download className="mr-2 h-4 w-4" />
+                  Code
+                </Button>
               </div>
-              <TabsContent value="summary">
-                <Card className="shadow-lg">
+            </div>
+            <TabsContent value="summary">
+              <Card className="shadow-lg">
+                <CardHeader>
+                  <CardTitle>AI-Generated Project Summary</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4 text-foreground/90 leading-relaxed text-base whitespace-pre-line">
+                  {result.projectSummary}
+                </CardContent>
+              </Card>
+            </TabsContent>
+            <TabsContent value="code">
+              <Card className="shadow-lg">
                   <CardHeader>
-                    <CardTitle>AI-Generated Project Summary</CardTitle>
+                    <CardTitle>AI-Generated Base Code</CardTitle>
                   </CardHeader>
-                  <CardContent className="space-y-4 text-foreground/90 leading-relaxed text-base whitespace-pre-line">
-                    {result.projectSummary}
+                  <CardContent>
+                    <CodeBlock code={result.codeBase} />
                   </CardContent>
                 </Card>
-              </TabsContent>
-              <TabsContent value="code">
-                <Card className="shadow-lg">
-                    <CardHeader>
-                      <CardTitle>AI-Generated Base Code</CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                      <CodeBlock code={result.codeBase} />
-                    </CardContent>
-                  </Card>
-              </TabsContent>
-            </Tabs>
-          </div>
-        )}
-      </main>
-    </div>
+            </TabsContent>
+          </Tabs>
+        </div>
+      )}
+    </>
   );
 }

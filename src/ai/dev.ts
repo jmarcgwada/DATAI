@@ -3,3 +3,4 @@ config();
 
 import '@/ai/flows/generate-project-summary.ts';
 import '@/ai/flows/generate-base-project-code.ts';
+import '@/ai/flows/analyze-text-file.ts';
