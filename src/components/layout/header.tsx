@@ -16,9 +16,6 @@ export function AppHeader() {
             </h1>
           </Link>
         </div>
-        <p className="text-lg text-muted-foreground text-center">
-          Use AI to analyze your text files.
-        </p>
       </div>
     </header>
   );
