@@ -13,6 +13,13 @@ import { useToast } from '@/hooks/use-toast';
 import { Label } from '@/components/ui/label';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Checkbox } from '@/components/ui/checkbox';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 
 type Message = {
   id: number;
@@ -27,6 +34,7 @@ export default function FileAnalyzerPage() {
   const [fileName, setFileName] = useState('');
   const [error, setError] = useState('');
   const [messages, setMessages] = useState<Message[]>([]);
+  const [filter, setFilter] = useState<'all' | 'Jean Marc' | 'Gemini'>('all');
   
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -51,11 +59,10 @@ export default function FileAnalyzerPage() {
     };
 
     for (const line of lines) {
-      const lowerLine = line.toLowerCase().trim();
-      if (lowerLine.startsWith('jean marc')) {
+      if (line.trim().toLowerCase().startsWith('jean marc')) {
         finalizeMessage();
         currentSpeaker = 'Jean Marc';
-      } else if (lowerLine.startsWith('gemini')) {
+      } else if (line.trim().toLowerCase().startsWith('gemini')) {
         finalizeMessage();
         currentSpeaker = 'Gemini';
       } else if (currentSpeaker !== 'Unknown') {
@@ -146,8 +153,13 @@ export default function FileAnalyzerPage() {
       setPending(false);
     }
   }
+
+  const filteredMessages = messages.filter(message => {
+    if (filter === 'all') return true;
+    return message.speaker === filter;
+  });
   
-  const isAllSelected = messages.length > 0 && messages.every(m => m.selected);
+  const isAllSelected = filteredMessages.length > 0 && filteredMessages.every(m => m.selected);
   const isSomeSelected = messages.some(m => m.selected);
 
   return (
@@ -185,8 +197,20 @@ export default function FileAnalyzerPage() {
 
       {messages.length > 0 && (
         <Card>
-            <CardHeader className="flex flex-row items-center justify-between">
-                <CardTitle>Détail de la conversation</CardTitle>
+            <CardHeader className="flex flex-row items-center justify-between gap-4">
+                <div className="flex items-center gap-4">
+                    <CardTitle>Détail de la conversation</CardTitle>
+                    <Select value={filter} onValueChange={(value) => setFilter(value as any)}>
+                        <SelectTrigger className="w-[200px]">
+                            <SelectValue placeholder="Filtrer par auteur" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="all">Tous les messages</SelectItem>
+                            <SelectItem value="Jean Marc">Jean Marc seulement</SelectItem>
+                            <SelectItem value="Gemini">Gemini seulement</SelectItem>
+                        </SelectContent>
+                    </Select>
+                </div>
                 <Button onClick={handleAnalysis} disabled={pending || !isSomeSelected} size="lg">
                     {pending ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : "Analyser la sélection"}
                 </Button>
@@ -208,7 +232,7 @@ export default function FileAnalyzerPage() {
                     </TableRow>
                     </TableHeader>
                     <TableBody>
-                    {messages.map((message) => (
+                    {filteredMessages.map((message) => (
                         <TableRow key={message.id} data-state={message.selected && 'selected'}>
                         <TableCell>
                             <Checkbox
