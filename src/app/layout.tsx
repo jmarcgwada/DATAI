@@ -1,7 +1,6 @@
 import type {Metadata} from 'next';
 import './globals.css';
 import { Toaster } from '@/components/ui/toaster';
-import { AppHeader } from '@/components/layout/header';
 
 export const metadata: Metadata = {
   title: 'File Analyzer',
@@ -21,8 +20,7 @@ export default function RootLayout({
         <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&family=Source+Code+Pro&display=swap" rel="stylesheet" />
       </head>
       <body className="font-body antialiased">
-        <AppHeader />
-        <main className="container mx-auto max-w-7xl px-4 pb-16">
+        <main className="container mx-auto max-w-7xl px-4 py-8 md:py-12">
           {children}
         </main>
         <Toaster />
