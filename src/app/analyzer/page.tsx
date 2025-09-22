@@ -8,7 +8,7 @@ import type { AnalyzeTextOutput } from '@/ai/flows/analyze-text-file';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { Loader2, FileUp, FileText, PlusCircle, MinusCircle } from 'lucide-react';
+import { Loader2, FileUp, FileText, PlusCircle, MinusCircle, ChevronDown } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Label } from '@/components/ui/label';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -20,6 +20,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+import { cn } from '@/lib/utils';
 
 type Message = {
   id: number;
@@ -42,6 +44,7 @@ export default function FileAnalyzerPage() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [speakerFilter, setSpeakerFilter] = useState<'all' | 'Jean Marc' | 'Gemini'>('all');
   const [textFilters, setTextFilters] = useState<TextFilter[]>([{ id: 1, mode: 'contains', value: '' }]);
+  const [isUploadCardOpen, setIsUploadCardOpen] = useState(true);
   
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -104,6 +107,7 @@ export default function FileAnalyzerPage() {
       reader.onload = (e) => {
         const text = e.target?.result as string;
         separateMessages(text);
+        setIsUploadCardOpen(false); // Auto-collapse the card
       };
       reader.onerror = () => {
         setError('Failed to read file');
@@ -191,36 +195,44 @@ export default function FileAnalyzerPage() {
 
   return (
     <div className="w-full space-y-8">
-      <Card className="shadow-lg">
-        <CardHeader>
-          <CardTitle className="text-2xl">Analyser un fichier de conversation</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-6">
-          <div className="space-y-2">
-            <Label htmlFor="file-upload">Fichier texte (.txt)</Label>
-            <div className="relative">
-              <Input
-                type="file"
-                ref={fileInputRef}
-                onChange={handleFileChange}
-                accept=".txt"
-                className="hidden"
-                id="file-upload"
-              />
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => fileInputRef.current?.click()}
-                className="w-full justify-start text-left font-normal"
-              >
-                <FileUp className="mr-2 h-4 w-4" />
-                {fileName || 'Sélectionner un fichier .txt'}
-              </Button>
-            </div>
-            {error && <p className="text-sm font-medium text-destructive">{error}</p>}
-          </div>
-        </CardContent>
-      </Card>
+      <Collapsible open={isUploadCardOpen} onOpenChange={setIsUploadCardOpen}>
+        <Card className="shadow-lg">
+          <CardHeader>
+            <CollapsibleTrigger className="flex w-full items-center justify-between">
+              <CardTitle className="text-2xl">Analyser un fichier de conversation</CardTitle>
+              <ChevronDown className={cn("h-6 w-6 transition-transform", isUploadCardOpen && "rotate-180")} />
+            </CollapsibleTrigger>
+          </CardHeader>
+          <CollapsibleContent>
+            <CardContent className="space-y-6 pt-0">
+              <div className="space-y-2">
+                <Label htmlFor="file-upload">Fichier texte (.txt)</Label>
+                <div className="relative">
+                  <Input
+                    type="file"
+                    ref={fileInputRef}
+                    onChange={handleFileChange}
+                    accept=".txt"
+                    className="hidden"
+                    id="file-upload"
+                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => fileInputRef.current?.click()}
+                    className="w-full justify-start text-left font-normal"
+                  >
+                    <FileUp className="mr-2 h-4 w-4" />
+                    {fileName || 'Sélectionner un fichier .txt'}
+                  </Button>
+                </div>
+                {error && <p className="text-sm font-medium text-destructive">{error}</p>}
+              </div>
+            </CardContent>
+          </CollapsibleContent>
+        </Card>
+      </Collapsible>
+
 
       {messages.length > 0 && (
         <Card>
