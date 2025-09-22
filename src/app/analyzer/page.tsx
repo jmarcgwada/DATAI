@@ -8,7 +8,7 @@ import type { AnalyzeTextOutput } from '@/ai/flows/analyze-text-file';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { Loader2, FileUp, FileText, PlusCircle, MinusCircle, ChevronDown, Copy, Check } from 'lucide-react';
+import { Loader2, FileUp, FileText, PlusCircle, MinusCircle, ChevronDown, Copy, Check, Star } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -29,6 +29,7 @@ type Message = {
   speaker: 'Jean Marc' | 'Gemini' | 'Unknown';
   content: string;
   selected: boolean;
+  favorited: boolean;
 };
 
 type TextFilter = {
@@ -49,6 +50,7 @@ export default function FileAnalyzerPage() {
   const [copiedMessageId, setCopiedMessageId] = useState<number | null>(null);
   const [minMessage, setMinMessage] = useState('');
   const [maxMessage, setMaxMessage] = useState('');
+  const [showOnlyFavorites, setShowOnlyFavorites] = useState(false);
 
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -67,6 +69,7 @@ export default function FileAnalyzerPage() {
           speaker: currentSpeaker,
           content: messageContent.join('\n').trim(),
           selected: false,
+          favorited: false,
         });
         messageContent = [];
       }
@@ -125,6 +128,14 @@ export default function FileAnalyzerPage() {
     setMessages(
       messages.map((msg) =>
         msg.id === id ? { ...msg, selected: !msg.selected } : msg
+      )
+    );
+  };
+  
+  const handleFavoriteChange = (id: number) => {
+    setMessages(
+      messages.map((msg) =>
+        msg.id === id ? { ...msg, favorited: !msg.favorited } : msg
       )
     );
   };
@@ -210,6 +221,8 @@ export default function FileAnalyzerPage() {
   }
 
   const filteredMessages = messages.filter(message => {
+    if (showOnlyFavorites && !message.favorited) return false;
+    
     const speakerMatch = speakerFilter === 'all' || message.speaker === speakerFilter;
     if (!speakerMatch) return false;
 
@@ -339,6 +352,12 @@ export default function FileAnalyzerPage() {
                         </div>
                     </div>
                 </div>
+                 <div className="flex items-center">
+                    <Button variant={showOnlyFavorites ? "secondary" : "ghost"} onClick={() => setShowOnlyFavorites(!showOnlyFavorites)}>
+                        <Star className={cn("mr-2 h-4 w-4", showOnlyFavorites && "fill-yellow-400 text-yellow-500")} />
+                        Favoris
+                    </Button>
+                </div>
             </CardHeader>
             <CardContent>
               <TooltipProvider>
@@ -352,7 +371,7 @@ export default function FileAnalyzerPage() {
                     <div className="w-[50px] shrink-0">N°</div>
                     <div className="w-[150px] shrink-0">Auteur</div>
                     <div className="flex-1">Message</div>
-                    <div className="w-[80px] text-right shrink-0">Actions</div>
+                    <div className="w-[120px] text-right shrink-0">Actions</div>
                 </div>
                 <div className="space-y-2 py-2">
                   {filteredMessages.map((message) => (
@@ -375,7 +394,17 @@ export default function FileAnalyzerPage() {
                       <div className="w-[50px] shrink-0 font-mono text-xs text-muted-foreground pt-1.5">{message.id + 1}</div>
                       <div className="w-[150px] shrink-0 font-medium">{message.speaker}</div>
                       <div className="flex-1 whitespace-pre-wrap">{message.content}</div>
-                      <div className="w-[80px] text-right shrink-0">
+                      <div className="w-[120px] text-right shrink-0 flex items-center justify-end">
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                             <Button variant="ghost" size="icon" onClick={() => handleFavoriteChange(message.id)}>
+                                <Star className={cn("h-4 w-4", message.favorited && "fill-yellow-400 text-yellow-500")} />
+                              </Button>
+                          </TooltipTrigger>
+                          <TooltipContent>
+                              <p>{message.favorited ? 'Retirer des favoris' : 'Ajouter aux favoris'}</p>
+                          </TooltipContent>
+                        </Tooltip>
                         <Tooltip>
                           <TooltipTrigger asChild>
                               <Button variant="ghost" size="icon" onClick={() => handleCopyIndividual(message)}>
