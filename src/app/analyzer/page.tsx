@@ -1,14 +1,21 @@
-
 'use client';
 
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { analyzeText } from './actions';
 import type { AnalyzeTextOutput } from '@/ai/flows/analyze-text-file';
+import { 
+  importMessagesFromFile, 
+  getMessages,
+  toggleFavoriteMessage,
+  clearAllMessages
+} from './firestore-actions';
+import type { Message } from './firestore-actions';
+
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { Loader2, FileUp, FileText, PlusCircle, MinusCircle, ChevronDown, Copy, Check, Star, BrainCircuit } from 'lucide-react';
+import { Loader2, FileUp, FileText, PlusCircle, MinusCircle, ChevronDown, Copy, Check, Star, BrainCircuit, Trash2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -23,15 +30,18 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/component
 import { cn } from '@/lib/utils';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import Link from 'next/link';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog"
 
-
-type Message = {
-  id: number;
-  speaker: 'Jean Marc' | 'Gemini' | 'Unknown';
-  content: string;
-  selected: boolean;
-  favorited: boolean;
-};
 
 type TextFilter = {
     id: number;
@@ -45,87 +55,84 @@ export default function FileAnalyzerPage() {
   const [fileName, setFileName] = useState('');
   const [error, setError] = useState('');
   const [messages, setMessages] = useState<Message[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [speakerFilter, setSpeakerFilter] = useState<'all' | 'Jean Marc' | 'Gemini'>('all');
   const [textFilters, setTextFilters] = useState<TextFilter[]>([{ id: 1, mode: 'contains', value: '' }]);
   const [isUploadCardOpen, setIsUploadCardOpen] = useState(true);
-  const [copiedMessageId, setCopiedMessageId] = useState<number | null>(null);
+  const [copiedMessageId, setCopiedMessageId] = useState<string | null>(null);
   const [minMessage, setMinMessage] = useState('');
   const [maxMessage, setMaxMessage] = useState('');
   const [showOnlyFavorites, setShowOnlyFavorites] = useState(false);
 
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
-
-  const separateMessages = (text: string) => {
-    const lines = text.split('\n');
-    let currentSpeaker: 'Jean Marc' | 'Gemini' | 'Unknown' = 'Unknown';
-    const messageList: Message[] = [];
-    let messageId = 0;
-
-    const finalizeMessage = () => {
-      if (messageContent.length > 0 && currentSpeaker !== 'Unknown') {
-        messageList.push({
-          id: messageId++,
-          speaker: currentSpeaker,
-          content: messageContent.join('\n').trim(),
-          selected: false,
-          favorited: false,
+  
+  useEffect(() => {
+    const fetchMessages = async () => {
+      setIsLoading(true);
+      try {
+        const fetchedMessages = await getMessages();
+        setMessages(fetchedMessages);
+        if(fetchedMessages.length > 0) {
+          setIsUploadCardOpen(false);
+        }
+      } catch (error) {
+        toast({
+          variant: 'destructive',
+          title: 'Erreur de chargement',
+          description: "Impossible de charger les messages depuis la base de données.",
         });
-        messageContent = [];
+      } finally {
+        setIsLoading(false);
       }
     };
+    fetchMessages();
+  }, [toast]);
 
-    let messageContent: string[] = [];
-    for (const line of lines) {
-      if (line.trim().toLowerCase().startsWith('jean marc')) {
-        finalizeMessage();
-        currentSpeaker = 'Jean Marc';
-      } else if (line.trim().toLowerCase().startsWith('gemini')) {
-        finalizeMessage();
-        currentSpeaker = 'Gemini';
-      } else if (currentSpeaker !== 'Unknown') {
-        messageContent.push(line);
-      }
-    }
-    finalizeMessage();
-
-    setMessages(messageList);
-  };
-
-  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (file) {
       if (file.type !== 'text/plain') {
-        setError('Only .txt files are allowed');
+        setError('Seuls les fichiers .txt sont autorisés');
         setFileName('');
-        setMessages([]);
         return;
       }
       if (file.size === 0) {
-        setError('File cannot be empty');
+        setError('Le fichier ne peut pas être vide');
         setFileName(file.name);
-        setMessages([]);
         return;
       }
       
       setError('');
       setFileName(file.name);
       setResult(null);
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        const text = e.target?.result as string;
-        separateMessages(text);
-        setIsUploadCardOpen(false); // Auto-collapse the card
-      };
-      reader.onerror = () => {
-        setError('Failed to read file');
-        setMessages([]);
+      
+      try {
+        setPending(true);
+        const importedMessages = await importMessagesFromFile(file);
+        setMessages(importedMessages);
+        setIsUploadCardOpen(false); 
+        toast({
+          title: 'Importation réussie',
+          description: `${importedMessages.length} messages ont été importés et sauvegardés.`,
+        });
+      } catch (e: any) {
+         setError(e.message || "Erreur lors de l'importation du fichier.");
+         toast({
+          variant: 'destructive',
+          title: "Erreur d'importation",
+          description: e.message || "Une erreur est survenue lors de l'importation.",
+        });
+      } finally {
+        setPending(false);
+        if (fileInputRef.current) {
+          fileInputRef.current.value = '';
+        }
       }
-      reader.readAsText(file);
     }
   };
 
-  const handleSelectionChange = (id: number) => {
+  const handleSelectionChange = (id: string) => {
     setMessages(
       messages.map((msg) =>
         msg.id === id ? { ...msg, selected: !msg.selected } : msg
@@ -133,12 +140,26 @@ export default function FileAnalyzerPage() {
     );
   };
   
-  const handleFavoriteChange = (id: number) => {
+  const handleFavoriteChange = async (id: string) => {
+    // Optimistic UI update
+    const originalMessages = messages;
     setMessages(
       messages.map((msg) =>
         msg.id === id ? { ...msg, favorited: !msg.favorited } : msg
       )
     );
+
+    try {
+      await toggleFavoriteMessage(id);
+    } catch (error) {
+       // Revert UI on error
+       setMessages(originalMessages);
+       toast({
+         variant: 'destructive',
+         title: 'Erreur',
+         description: 'Impossible de mettre à jour le favori.',
+       });
+    }
   };
 
   const handleSelectAll = (checked: boolean) => {
@@ -220,6 +241,28 @@ export default function FileAnalyzerPage() {
   const updateTextFilter = (id: number, newFilter: Partial<TextFilter>) => {
     setTextFilters(textFilters.map(f => f.id === id ? { ...f, ...newFilter } : f));
   }
+  
+  const handleClearConversation = async () => {
+    setPending(true);
+    try {
+      await clearAllMessages();
+      setMessages([]);
+      toast({
+        title: 'Conversation vidée',
+        description: 'Tous les messages ont été supprimés de la base de données.',
+      });
+      setIsUploadCardOpen(true);
+    } catch (error) {
+       toast({
+         variant: 'destructive',
+         title: 'Erreur',
+         description: 'Impossible de vider la conversation.',
+       });
+    } finally {
+      setPending(false);
+    }
+  }
+
 
   const filteredMessages = messages.filter(message => {
     if (showOnlyFavorites && !message.favorited) return false;
@@ -229,7 +272,7 @@ export default function FileAnalyzerPage() {
 
     const min = minMessage ? parseInt(minMessage, 10) : -Infinity;
     const max = maxMessage ? parseInt(maxMessage, 10) : Infinity;
-    const messageNumber = message.id + 1;
+    const messageNumber = message.order;
     const numberMatch = messageNumber >= min && messageNumber <= max;
     if(!numberMatch) return false;
 
@@ -243,24 +286,57 @@ export default function FileAnalyzerPage() {
   const isAllSelected = filteredMessages.length > 0 && filteredMessages.every(m => m.selected);
   const isSomeSelected = messages.some(m => m.selected);
 
+  if (isLoading) {
+    return (
+      <div className="flex justify-center items-center min-h-[50vh]">
+        <Loader2 className="h-12 w-12 animate-spin text-primary" />
+      </div>
+    );
+  }
+
   return (
     <div className="w-full space-y-8">
       <div className="flex justify-between items-center">
         <h1 className="text-3xl font-bold">Outils</h1>
-        <Button asChild variant="outline">
-          <Link href="/assistant">
-            <BrainCircuit className="mr-2 h-4 w-4" />
-            Assistant IA
-          </Link>
-        </Button>
+        <div className="flex items-center gap-2">
+           <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <Button variant="destructive" disabled={messages.length === 0 || pending}>
+                <Trash2 className="mr-2 h-4 w-4" />
+                Vider la conversation
+              </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Êtes-vous absolument sûr ?</AlertDialogTitle>
+                <AlertDialogDescription>
+                  Cette action est irréversible. Tous les messages de la conversation seront définitivement supprimés de la base de données.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Annuler</AlertDialogCancel>
+                <AlertDialogAction onClick={handleClearConversation}>Continuer</AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+          <Button asChild variant="outline">
+            <Link href="/assistant">
+              <BrainCircuit className="mr-2 h-4 w-4" />
+              Assistant IA
+            </Link>
+          </Button>
+        </div>
       </div>
       <Collapsible open={isUploadCardOpen} onOpenChange={setIsUploadCardOpen}>
         <Card className="shadow-lg">
           <CardHeader>
             <CollapsibleTrigger className="flex w-full items-center justify-between">
-              <CardTitle className="text-2xl">Analyser un fichier de conversation</CardTitle>
+              <CardTitle className="text-2xl">Importer une conversation</CardTitle>
               <ChevronDown className={cn("h-6 w-6 transition-transform", isUploadCardOpen && "rotate-180")} />
             </CollapsibleTrigger>
+            <CardDescription>
+              Importez un fichier .txt pour sauvegarder et analyser une nouvelle conversation. Les messages existants seront conservés.
+            </CardDescription>
           </CardHeader>
           <CollapsibleContent>
             <CardContent className="space-y-6 pt-0">
@@ -274,15 +350,17 @@ export default function FileAnalyzerPage() {
                     accept=".txt"
                     className="hidden"
                     id="file-upload"
+                    disabled={pending}
                   />
                   <Button
                     type="button"
                     variant="outline"
                     onClick={() => fileInputRef.current?.click()}
                     className="w-full justify-start text-left font-normal"
+                    disabled={pending}
                   >
-                    <FileUp className="mr-2 h-4 w-4" />
-                    {fileName || 'Sélectionner un fichier .txt'}
+                    {pending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FileUp className="mr-2 h-4 w-4" /> }
+                    {fileName || 'Sélectionner un fichier .txt à importer'}
                   </Button>
                 </div>
                 {error && <p className="text-sm font-medium text-destructive">{error}</p>}
@@ -396,12 +474,12 @@ export default function FileAnalyzerPage() {
                         )}
                     >
                       <Checkbox
-                          checked={message.selected}
+                          checked={!!message.selected}
                           onCheckedChange={() => handleSelectionChange(message.id)}
                           aria-label="Select row"
                           className="mt-1"
                       />
-                      <div className="w-[50px] shrink-0 font-mono text-xs text-muted-foreground pt-1.5">{message.id + 1}</div>
+                      <div className="w-[50px] shrink-0 font-mono text-xs text-muted-foreground pt-1.5">{message.order}</div>
                       <div className="w-[150px] shrink-0 font-medium">{message.speaker}</div>
                       <div className="flex-1 whitespace-pre-wrap">{message.content}</div>
                       <div className="w-[120px] text-right shrink-0 flex items-center justify-end">
@@ -449,10 +527,4 @@ export default function FileAnalyzerPage() {
       )}
     </div>
   );
-
-    
 }
-
-    
-
-    

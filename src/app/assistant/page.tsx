@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
@@ -34,7 +33,7 @@ import {
   DialogClose,
 } from '@/components/ui/dialog';
 import type { AnalyzeNoteOutput } from '@/ai/flows/analyze-note';
-import { analyzeNote } from './actions';
+import { analyzeNote, saveNote } from './actions';
 import { CodeBlock } from '@/components/ui/code-block';
 import { ScrollArea } from '@/components/ui/scroll-area';
 
@@ -59,6 +58,7 @@ export default function AssistantPage() {
   const [isAnalysisModalOpen, setIsAnalysisModalOpen] = useState(false);
   const [analysisResult, setAnalysisResult] = useState<AnalyzeNoteOutput | null>(null);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
   const [editableNote, setEditableNote] = useState('');
 
 
@@ -202,6 +202,42 @@ export default function AssistantPage() {
     }
   };
 
+  const handleSaveNote = async () => {
+    if (!transcription.trim()) {
+      toast({
+        variant: 'destructive',
+        title: 'Rien à enregistrer',
+        description: 'La zone de texte est vide.',
+      });
+      return;
+    }
+    setIsSaving(true);
+    try {
+      const noteId = await saveNote(transcription);
+      toast({
+        title: 'Note enregistrée !',
+        description: `La note a été sauvegardée avec l'ID : ${noteId}`,
+      });
+      handleClearText();
+    } catch (error: any) {
+       toast({
+        variant: 'destructive',
+        title: 'Erreur d\'enregistrement',
+        description: error.message || 'Une erreur est survenue.',
+      });
+    } finally {
+      setIsSaving(false);
+    }
+  };
+  
+  const handleManageNotes = () => {
+    toast({
+      title: 'Bientôt disponible !',
+      description: 'La gestion des notes sera implémentée prochainement.',
+    });
+  }
+
+
   return (
     <div className="w-full space-y-6">
       <div className="flex items-center justify-between">
@@ -236,14 +272,17 @@ export default function AssistantPage() {
                   <Label htmlFor="live-transcription">Transc. directe</Label>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  <Button variant="outline" onClick={openAnalysisModal}><FileEdit className="mr-2 h-4 w-4" />Édition &amp; Analyse</Button>
-                  <Button variant="outline" onClick={handleMainCopy}>
+                  <Button variant="outline" onClick={openAnalysisModal} disabled={!transcription.trim()}><FileEdit className="mr-2 h-4 w-4" />Édition &amp; Analyse</Button>
+                  <Button variant="outline" onClick={handleMainCopy} disabled={!transcription.trim()}>
                     <Copy className="mr-2 h-4 w-4" />
                     {hasCopied ? 'Copié !' : 'Copier le texte'}
                   </Button>
-                  <Button variant="outline"><Book className="mr-2 h-4 w-4" />Gérer les notes</Button>
-                  <Button variant="secondary"><Save className="mr-2 h-4 w-4" />Enregistrer</Button>
-                  <Button variant="destructive" onClick={handleClearText}><Trash2 className="mr-2 h-4 w-4" />Effacer</Button>
+                  <Button variant="outline" onClick={handleManageNotes}><Book className="mr-2 h-4 w-4" />Gérer les notes</Button>
+                  <Button variant="secondary" onClick={handleSaveNote} disabled={isSaving || !transcription.trim()}>
+                    {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+                    Enregistrer
+                  </Button>
+                  <Button variant="destructive" onClick={handleClearText} disabled={!transcription.trim()}><Trash2 className="mr-2 h-4 w-4" />Effacer</Button>
                 </div>
               </div>
               <Textarea
