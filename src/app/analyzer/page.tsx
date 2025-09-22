@@ -47,6 +47,8 @@ export default function FileAnalyzerPage() {
   const [textFilters, setTextFilters] = useState<TextFilter[]>([{ id: 1, mode: 'contains', value: '' }]);
   const [isUploadCardOpen, setIsUploadCardOpen] = useState(false);
   const [copiedMessageId, setCopiedMessageId] = useState<number | null>(null);
+  const [minMessage, setMinMessage] = useState<string>('');
+  const [maxMessage, setMaxMessage] = useState<string>('');
 
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -211,6 +213,12 @@ export default function FileAnalyzerPage() {
     const speakerMatch = speakerFilter === 'all' || message.speaker === speakerFilter;
     if (!speakerMatch) return false;
 
+    const min = minMessage ? parseInt(minMessage, 10) : -Infinity;
+    const max = maxMessage ? parseInt(maxMessage, 10) : Infinity;
+    const messageNumber = message.id + 1;
+    const numberMatch = messageNumber >= min && messageNumber <= max;
+    if(!numberMatch) return false;
+
     return textFilters.every(filter => {
         if (filter.value.trim() === '') return true;
         const hasText = message.content.toLowerCase().includes(filter.value.toLowerCase());
@@ -247,7 +255,7 @@ export default function FileAnalyzerPage() {
                   <Button
                     type="button"
                     variant="outline"
-                    onClick={() => fileInputRef.current?.click()}
+                    onClick={() => fileInput.current?.click()}
                     className="w-full justify-start text-left font-normal"
                   >
                     <FileUp className="mr-2 h-4 w-4" />
@@ -277,20 +285,28 @@ export default function FileAnalyzerPage() {
                     </div>
                 </div>
                 <div className="flex flex-wrap items-end gap-4 p-4 border rounded-lg bg-muted/50">
-                    <div className="flex items-center gap-4">
-                         <Label className="font-semibold">Filtres:</Label>
-                        <Select value={speakerFilter} onValueChange={(value) => setSpeakerFilter(value as any)}>
-                            <SelectTrigger className="w-full sm:w-[200px]">
-                                <SelectValue placeholder="Filtrer par auteur" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value="all">Tous les messages</SelectItem>
-                                <SelectItem value="Jean Marc">Jean Marc seulement</SelectItem>
-                                <SelectItem value="Gemini">Gemini seulement</SelectItem>
-                            </SelectContent>
-                        </Select>
+                     <Label className="font-semibold">Filtres:</Label>
+                    <Select value={speakerFilter} onValueChange={(value) => setSpeakerFilter(value as any)}>
+                        <SelectTrigger className="w-full sm:w-[200px]">
+                            <SelectValue placeholder="Filtrer par auteur" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="all">Tous les messages</SelectItem>
+                            <SelectItem value="Jean Marc">Jean Marc seulement</SelectItem>
+                            <SelectItem value="Gemini">Gemini seulement</SelectItem>
+                        </SelectContent>
+                    </Select>
+                    <div className="flex items-end gap-2">
+                        <div className="grid w-full max-w-sm items-center gap-1.5">
+                            <Label htmlFor="min-msg">De (n°)</Label>
+                            <Input id="min-msg" type="number" placeholder="Début" value={minMessage} onChange={(e) => setMinMessage(e.target.value)} className="w-[100px]" />
+                        </div>
+                        <div className="grid w-full max-w-sm items-center gap-1.5">
+                            <Label htmlFor="max-msg">À (n°)</Label>
+                            <Input id="max-msg" type="number" placeholder="Fin" value={maxMessage} onChange={(e) => setMaxMessage(e.target.value)} className="w-[100px]" />
+                        </div>
                     </div>
-                    <div className="flex flex-wrap items-end gap-2">
+                    <div className="flex flex-col gap-2">
                         {textFilters.map((filter, index) => (
                              <div key={filter.id} className="flex items-end gap-2">
                                 <Select 
@@ -316,11 +332,11 @@ export default function FileAnalyzerPage() {
                                 </Button>
                             </div>
                         ))}
+                        <Button variant="outline" size="sm" onClick={addTextFilter} className="w-fit self-start">
+                            <PlusCircle className="mr-2 h-4 w-4" />
+                            Ajouter un filtre texte
+                        </Button>
                     </div>
-                     <Button variant="outline" size="sm" onClick={addTextFilter} className="w-fit self-end">
-                        <PlusCircle className="mr-2 h-4 w-4" />
-                        Ajouter un filtre
-                    </Button>
                 </div>
             </CardHeader>
             <CardContent>
@@ -332,6 +348,7 @@ export default function FileAnalyzerPage() {
                         aria-label="Select all rows"
                         className="mr-4"
                     />
+                    <div className="w-[50px] shrink-0">N°</div>
                     <div className="w-[150px] shrink-0">Auteur</div>
                     <div className="flex-1">Message</div>
                     <div className="w-[80px] text-right shrink-0">Actions</div>
@@ -343,8 +360,8 @@ export default function FileAnalyzerPage() {
                         data-state={message.selected ? 'selected' : 'unselected'} 
                         className={cn(
                             "flex items-start gap-4 px-4 py-3 rounded-lg",
-                            message.speaker === 'Jean Marc' && 'bg-blue-100',
-                            message.speaker === 'Gemini' && 'bg-purple-100',
+                            message.speaker === 'Jean Marc' && 'bg-blue-200/50',
+                            message.speaker === 'Gemini' && 'bg-purple-200/50',
                             "data-[state=selected]:bg-primary/30"
                         )}
                     >
@@ -354,6 +371,7 @@ export default function FileAnalyzerPage() {
                           aria-label="Select row"
                           className="mt-1"
                       />
+                      <div className="w-[50px] shrink-0 font-mono text-xs text-muted-foreground pt-1.5">{message.id + 1}</div>
                       <div className="w-[150px] shrink-0 font-medium">{message.speaker}</div>
                       <div className="flex-1 whitespace-pre-wrap">{message.content}</div>
                       <div className="w-[80px] text-right shrink-0">
@@ -391,5 +409,8 @@ export default function FileAnalyzerPage() {
       )}
     </div>
   );
+
+    
+}
 
     
