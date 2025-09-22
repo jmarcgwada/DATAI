@@ -276,9 +276,9 @@ export default function FileAnalyzerPage() {
                         </Button>
                     </div>
                 </div>
-                <div className="flex flex-col gap-4 p-4 border rounded-lg bg-muted/50">
+                <div className="flex flex-wrap items-end gap-4 p-4 border rounded-lg bg-muted/50">
                     <div className="flex items-center gap-4">
-                         <Label className="font-semibold">Filtres</Label>
+                         <Label className="font-semibold">Filtres:</Label>
                         <Select value={speakerFilter} onValueChange={(value) => setSpeakerFilter(value as any)}>
                             <SelectTrigger className="w-full sm:w-[200px]">
                                 <SelectValue placeholder="Filtrer par auteur" />
@@ -290,9 +290,9 @@ export default function FileAnalyzerPage() {
                             </SelectContent>
                         </Select>
                     </div>
-                    <div className="space-y-2">
+                    <div className="flex flex-wrap items-end gap-2">
                         {textFilters.map((filter, index) => (
-                             <div key={filter.id} className="flex items-center gap-2">
+                             <div key={filter.id} className="flex items-end gap-2">
                                 <Select 
                                     value={filter.mode} 
                                     onValueChange={(value) => updateTextFilter(filter.id, { mode: value as any })}
@@ -317,7 +317,7 @@ export default function FileAnalyzerPage() {
                             </div>
                         ))}
                     </div>
-                     <Button variant="outline" size="sm" onClick={addTextFilter} className="w-fit">
+                     <Button variant="outline" size="sm" onClick={addTextFilter} className="w-fit self-end">
                         <PlusCircle className="mr-2 h-4 w-4" />
                         Ajouter un filtre
                     </Button>
@@ -391,4 +391,5 @@ export default function FileAnalyzerPage() {
       )}
     </div>
   );
-}
+
+    
