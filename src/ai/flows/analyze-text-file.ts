@@ -36,11 +36,20 @@ const prompt = ai.definePrompt({
   name: 'analyzeTextPrompt',
   input: {schema: AnalyzeTextInputSchema},
   output: {schema: AnalyzeTextOutputSchema},
-  prompt: `You are an expert text analyst.
-Analyze the following text content and provide a detailed summary.
-Identify key themes, entities, and the overall sentiment of the text.
+  prompt: `You are an expert in prompt engineering and Firebase development.
+The following text contains a conversation between a user and a Firebase AI assistant.
+Your task is to analyze this conversation and provide a detailed breakdown.
 
-Text Content:
+Analyze the following aspects:
+1.  **User's Primary Goal:** What was the user trying to achieve in this session?
+2.  **Conversation Summary:** Briefly summarize the key steps and actions taken by both the user and the AI.
+3.  **Errors and Misunderstandings:** Were there any errors in the code, or misunderstandings between the user and the AI? Point them out.
+4.  **Prompt Improvement Suggestions:** How could the user have phrased their prompts better to get a more accurate or faster response? Provide specific examples of improved prompts.
+5.  **Final Outcome:** What was the final state of the project or task? Was the user's goal accomplished?
+
+Provide the analysis in a clear, structured format.
+
+Conversation Text:
 {{{textContent}}}
 `,
 });
