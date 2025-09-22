@@ -33,15 +33,11 @@ export default function FileAnalyzerPage() {
     const aiLines: string[] = [];
 
     for (const line of lines) {
-        const lowerLine = line.toLowerCase();
-        if (lowerLine.startsWith('jean marc:') || lowerLine.startsWith('jean marc ')) {
+        const lowerLine = line.toLowerCase().trim();
+        if (lowerLine === 'jean marc' || lowerLine === 'jean marc:') {
             currentUser = 'user';
-            const content = line.substring(line.toLowerCase().indexOf('jean marc') + 'jean marc'.length).replace(/^:/, '').trim();
-            if (content) userLines.push(content);
-        } else if (lowerLine.startsWith('gemini:') || lowerLine.startsWith('gemini ')) {
+        } else if (lowerLine === 'gemini' || lowerLine === 'gemini:') {
             currentUser = 'ai';
-            const content = line.substring(line.toLowerCase().indexOf('gemini') + 'gemini'.length).replace(/^:/, '').trim();
-            if (content) aiLines.push(content);
         }
         else {
             if (currentUser === 'user') {
@@ -51,6 +47,14 @@ export default function FileAnalyzerPage() {
             }
         }
     }
+    // We remove the first empty lines that might exist
+    while(userLines.length > 0 && userLines[0].trim() === '') {
+        userLines.shift();
+    }
+    while(aiLines.length > 0 && aiLines[0].trim() === '') {
+        aiLines.shift();
+    }
+
     setUserMessages(userLines.join('\n'));
     setAiMessages(aiLines.join('\n'));
     setFileProcessed(true);
