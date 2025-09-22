@@ -338,7 +338,16 @@ export default function FileAnalyzerPage() {
                 </div>
                 <div className="space-y-2 py-2">
                   {filteredMessages.map((message) => (
-                    <div key={message.id} data-state={message.selected && 'selected'} className="flex items-start gap-4 px-4 py-3 rounded-lg data-[state=selected]:bg-muted/50">
+                    <div 
+                        key={message.id} 
+                        data-state={message.selected && 'selected'} 
+                        className={cn(
+                            "flex items-start gap-4 px-4 py-3 rounded-lg",
+                            message.speaker === 'Jean Marc' && 'bg-secondary/50',
+                            message.speaker === 'Gemini' && 'bg-background',
+                            "data-[state=selected]:bg-primary/20"
+                        )}
+                    >
                       <Checkbox
                           checked={message.selected}
                           onCheckedChange={() => handleSelectionChange(message.id)}
@@ -383,7 +392,3 @@ export default function FileAnalyzerPage() {
     </div>
   );
 }
-
-    
-
-    
