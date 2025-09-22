@@ -284,8 +284,14 @@ export default function FileAnalyzerPage() {
                         </Button>
                     </div>
                 </div>
+                 <div className="flex items-center justify-center gap-2">
+                    <Label htmlFor="min-msg" className="font-semibold">N° message de</Label>
+                    <Input id="min-msg" type="number" placeholder="Début" value={minMessage} onChange={(e) => setMinMessage(e.target.value)} className="w-[100px]" />
+                    <Label htmlFor="max-msg" className="font-semibold">à</Label>
+                    <Input id="max-msg" type="number" placeholder="Fin" value={maxMessage} onChange={(e) => setMaxMessage(e.target.value)} className="w-[100px]" />
+                </div>
                 <div className="flex flex-wrap items-end gap-4 p-4 border rounded-lg bg-muted/50">
-                     <Label className="font-semibold">Filtres:</Label>
+                     <Label className="font-semibold">Autres filtres:</Label>
                     <Select value={speakerFilter} onValueChange={(value) => setSpeakerFilter(value as any)}>
                         <SelectTrigger className="w-full sm:w-[200px]">
                             <SelectValue placeholder="Filtrer par auteur" />
@@ -296,16 +302,7 @@ export default function FileAnalyzerPage() {
                             <SelectItem value="Gemini">Gemini seulement</SelectItem>
                         </SelectContent>
                     </Select>
-                    <div className="flex items-end gap-2">
-                        <div className="grid w-full max-w-sm items-center gap-1.5">
-                            <Label htmlFor="min-msg">De (n°)</Label>
-                            <Input id="min-msg" type="number" placeholder="Début" value={minMessage} onChange={(e) => setMinMessage(e.target.value)} className="w-[100px]" />
-                        </div>
-                        <div className="grid w-full max-w-sm items-center gap-1.5">
-                            <Label htmlFor="max-msg">À (n°)</Label>
-                            <Input id="max-msg" type="number" placeholder="Fin" value={maxMessage} onChange={(e) => setMaxMessage(e.target.value)} className="w-[100px]" />
-                        </div>
-                    </div>
+                   
                     <div className="flex flex-col gap-2">
                         {textFilters.map((filter, index) => (
                              <div key={filter.id} className="flex items-end gap-2">
