@@ -8,7 +8,7 @@ import type { AnalyzeTextOutput } from '@/ai/flows/analyze-text-file';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { Loader2, FileUp, FileText, PlusCircle, MinusCircle, ChevronDown } from 'lucide-react';
+import { Loader2, FileUp, FileText, PlusCircle, MinusCircle, ChevronDown, Copy, Check } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Label } from '@/components/ui/label';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -22,6 +22,8 @@ import {
 } from '@/components/ui/select';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { cn } from '@/lib/utils';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+
 
 type Message = {
   id: number;
@@ -45,7 +47,8 @@ export default function FileAnalyzerPage() {
   const [speakerFilter, setSpeakerFilter] = useState<'all' | 'Jean Marc' | 'Gemini'>('all');
   const [textFilters, setTextFilters] = useState<TextFilter[]>([{ id: 1, mode: 'contains', value: '' }]);
   const [isUploadCardOpen, setIsUploadCardOpen] = useState(true);
-  
+  const [copiedMessageId, setCopiedMessageId] = useState<number | null>(null);
+
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -166,6 +169,33 @@ export default function FileAnalyzerPage() {
     }
   }
 
+  const handleCopySelection = () => {
+    const selectedMessages = messages.filter((msg) => msg.selected);
+    if (selectedMessages.length === 0) {
+      toast({
+        variant: 'destructive',
+        title: 'Aucun message sélectionné',
+        description: 'Veuillez sélectionner au moins un message à copier.',
+      });
+      return;
+    }
+    const textToCopy = selectedMessages
+      .map((msg) => `${msg.speaker}:\n${msg.content}`)
+      .join('\n\n---\n\n');
+    
+    navigator.clipboard.writeText(textToCopy);
+    toast({
+      title: 'Copié !',
+      description: `${selectedMessages.length} message(s) copié(s) dans le presse-papiers.`,
+    });
+  }
+
+  const handleCopyIndividual = (message: Message) => {
+    navigator.clipboard.writeText(message.content);
+    setCopiedMessageId(message.id);
+    setTimeout(() => setCopiedMessageId(null), 2000);
+  }
+
   const addTextFilter = () => {
     setTextFilters([...textFilters, { id: Date.now(), mode: 'contains', value: '' }]);
   }
@@ -177,7 +207,6 @@ export default function FileAnalyzerPage() {
   const updateTextFilter = (id: number, newFilter: Partial<TextFilter>) => {
     setTextFilters(textFilters.map(f => f.id === id ? { ...f, ...newFilter } : f));
   }
-
 
   const filteredMessages = messages.filter(message => {
     const speakerMatch = speakerFilter === 'all' || message.speaker === speakerFilter;
@@ -237,11 +266,16 @@ export default function FileAnalyzerPage() {
       {messages.length > 0 && (
         <Card>
             <CardHeader className="flex flex-col gap-4">
-                <div className="flex flex-row items-center justify-between gap-4">
+                <div className="flex flex-row items-center justify-between gap-4 flex-wrap">
                     <CardTitle>Détail de la conversation ({filteredMessages.length} / {messages.length})</CardTitle>
-                    <Button onClick={handleAnalysis} disabled={pending || !isSomeSelected} size="lg" className="ml-auto">
-                        {pending ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : "Analyser la sélection"}
-                    </Button>
+                    <div className="flex gap-2 ml-auto">
+                        <Button onClick={handleCopySelection} disabled={!isSomeSelected} variant="secondary">
+                           <Copy className="mr-2 h-4 w-4" /> Copier la sélection
+                        </Button>
+                        <Button onClick={handleAnalysis} disabled={pending || !isSomeSelected} size="lg">
+                            {pending ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : "Analyser la sélection"}
+                        </Button>
+                    </div>
                 </div>
                 <div className="flex flex-col gap-4 p-4 border rounded-lg bg-muted/50">
                     <div className="flex items-center gap-4">
@@ -291,38 +325,53 @@ export default function FileAnalyzerPage() {
                 </div>
             </CardHeader>
             <CardContent>
+              <TooltipProvider>
                 <div className="border rounded-md">
-                <Table>
-                    <TableHeader>
-                    <TableRow>
-                        <TableHead className="w-[50px]">
-                        <Checkbox 
-                            checked={isAllSelected}
-                            onCheckedChange={(checked) => handleSelectAll(Boolean(checked))}
-                            aria-label="Select all rows"
-                        />
-                        </TableHead>
-                        <TableHead className="w-[150px]">Auteur</TableHead>
-                        <TableHead>Message</TableHead>
-                    </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                    {filteredMessages.map((message) => (
-                        <TableRow key={message.id} data-state={message.selected && 'selected'}>
-                        <TableCell>
-                            <Checkbox
-                                checked={message.selected}
-                                onCheckedChange={() => handleSelectionChange(message.id)}
-                                aria-label="Select row"
-                            />
-                        </TableCell>
-                        <TableCell className="font-medium">{message.speaker}</TableCell>
-                        <TableCell className="whitespace-pre-wrap">{message.content}</TableCell>
-                        </TableRow>
-                    ))}
-                    </TableBody>
-                </Table>
+                  <Table>
+                      <TableHeader>
+                      <TableRow>
+                          <TableHead className="w-[50px]">
+                          <Checkbox 
+                              checked={isAllSelected}
+                              onCheckedChange={(checked) => handleSelectAll(Boolean(checked))}
+                              aria-label="Select all rows"
+                          />
+                          </TableHead>
+                          <TableHead className="w-[150px]">Auteur</TableHead>
+                          <TableHead>Message</TableHead>
+                          <TableHead className="w-[50px] text-right">Actions</TableHead>
+                      </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                      {filteredMessages.map((message) => (
+                          <TableRow key={message.id} data-state={message.selected && 'selected'}>
+                          <TableCell>
+                              <Checkbox
+                                  checked={message.selected}
+                                  onCheckedChange={() => handleSelectionChange(message.id)}
+                                  aria-label="Select row"
+                              />
+                          </TableCell>
+                          <TableCell className="font-medium">{message.speaker}</TableCell>
+                          <TableCell className="whitespace-pre-wrap">{message.content}</TableCell>
+                          <TableCell className="text-right">
+                              <Tooltip>
+                                  <TooltipTrigger asChild>
+                                      <Button variant="ghost" size="icon" onClick={() => handleCopyIndividual(message)}>
+                                          {copiedMessageId === message.id ? <Check className="h-4 w-4 text-green-500" /> : <Copy className="h-4 w-4" />}
+                                      </Button>
+                                  </TooltipTrigger>
+                                  <TooltipContent>
+                                      <p>{copiedMessageId === message.id ? 'Copié !' : 'Copier le message'}</p>
+                                  </TooltipContent>
+                              </Tooltip>
+                          </TableCell>
+                          </TableRow>
+                      ))}
+                      </TableBody>
+                  </Table>
                 </div>
+              </TooltipProvider>
             </CardContent>
         </Card>
       )}
@@ -343,3 +392,5 @@ export default function FileAnalyzerPage() {
     </div>
   );
 }
+
+    
