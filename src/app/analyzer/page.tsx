@@ -25,6 +25,8 @@ const formSchema = z.object({
   ),
 });
 
+type FormValues = z.infer<typeof formSchema>;
+
 export default function FileAnalyzerPage() {
   const [result, setResult] = useState<AnalyzeTextOutput | null>(null);
   const [pending, setPending] = useState(false);
@@ -32,14 +34,14 @@ export default function FileAnalyzerPage() {
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const form = useForm<z.infer<typeof formSchema>>({
+  const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
   });
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (file) {
-      form.setValue('file', file);
+      form.setValue('file', file, { shouldValidate: true });
       const reader = new FileReader();
       reader.onload = (e) => {
         const text = e.target?.result as string;
@@ -49,35 +51,47 @@ export default function FileAnalyzerPage() {
     }
   };
 
-  async function onSubmit() {
-    if (!fileContent) {
-      toast({
-        variant: 'destructive',
-        title: 'File is empty',
-        description: 'Please select a file with content.',
-      });
-      return;
-    }
-    setPending(true);
-    setResult(null);
-    form.clearErrors();
+  async function onSubmit(data: FormValues) {
+    const reader = new FileReader();
+    reader.onload = async (e) => {
+      const textContent = e.target?.result as string;
+      if (!textContent) {
+        toast({
+          variant: 'destructive',
+          title: 'File is empty',
+          description: 'Please select a file with content.',
+        });
+        return;
+      }
+      
+      setPending(true);
+      setResult(null);
 
-    try {
-      const analysisResult = await analyzeText(fileContent);
-      setResult(analysisResult);
-      toast({
-        title: "Analysis Complete",
-        description: "Your file has been analyzed.",
-      });
-    } catch (error: any) {
-      toast({
-        variant: 'destructive',
-        title: 'An error occurred',
-        description: error.message || 'Something went wrong during analysis.',
-      });
-    } finally {
-      setPending(false);
+      try {
+        const analysisResult = await analyzeText(textContent);
+        setResult(analysisResult);
+        toast({
+          title: "Analysis Complete",
+          description: "Your file has been analyzed.",
+        });
+      } catch (error: any) {
+        toast({
+          variant: 'destructive',
+          title: 'An error occurred',
+          description: error.message || 'Something went wrong during analysis.',
+        });
+      } finally {
+        setPending(false);
+      }
+    };
+    reader.onerror = () => {
+       toast({
+          variant: 'destructive',
+          title: 'Error reading file',
+          description: 'Could not read the selected file.',
+        });
     }
+    reader.readAsText(data.file);
   }
 
   return (
@@ -103,6 +117,7 @@ export default function FileAnalyzerPage() {
                           onChange={handleFileChange}
                           accept=".txt"
                           className="hidden"
+                          id="file-upload"
                         />
                         <Button
                           type="button"
