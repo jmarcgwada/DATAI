@@ -4,7 +4,7 @@
 import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
@@ -19,9 +19,25 @@ import {
   MicOff,
   Send,
   ArrowLeft,
+  Loader2,
+  Sparkles,
+  Check,
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { cn } from '@/lib/utils';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+  DialogClose,
+} from '@/components/ui/dialog';
+import type { AnalyzeNoteOutput } from '@/ai/flows/analyze-note';
+import { analyzeNote } from './actions';
+import { CodeBlock } from '@/components/ui/code-block';
+import { ScrollArea } from '@/components/ui/scroll-area';
+
 
 // Déclaration pour l'API SpeechRecognition qui peut ne pas être dans les types standard
 declare global {
@@ -38,6 +54,13 @@ export default function AssistantPage() {
   const [isRecording, setIsRecording] = useState(false);
   const [isApiAvailable, setIsApiAvailable] = useState(false);
   const [hasCopied, setHasCopied] = useState(false);
+  
+  // State for analysis modal
+  const [isAnalysisModalOpen, setIsAnalysisModalOpen] = useState(false);
+  const [analysisResult, setAnalysisResult] = useState<AnalyzeNoteOutput | null>(null);
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [editableNote, setEditableNote] = useState('');
+
 
   const recognitionRef = useRef<any>(null);
   const { toast } = useToast();
@@ -123,19 +146,23 @@ export default function AssistantPage() {
     }
   };
   
-  const handleCopyToClipboard = () => {
-    if (!transcription) {
+  const handleCopyToClipboard = (textToCopy: string, successMessage: string) => {
+    if (!textToCopy) {
          toast({
             variant: 'destructive',
             title: 'Rien à copier',
-            description: 'La zone de transcription est vide.',
+            description: 'La zone de texte est vide.',
         });
         return;
     }
-    navigator.clipboard.writeText(transcription);
+    navigator.clipboard.writeText(textToCopy);
+    toast({ title: 'Copié !', description: successMessage });
+  }
+
+  const handleMainCopy = () => {
+    handleCopyToClipboard(transcription, 'La transcription a été copiée dans le presse-papiers.');
     setHasCopied(true);
     setTimeout(() => setHasCopied(false), 2000);
-    toast({ title: 'Copié !', description: 'Le texte a été copié dans le presse-papiers.' });
   }
 
   const handleClearText = () => {
@@ -143,6 +170,37 @@ export default function AssistantPage() {
       setInputText('');
       toast({ title: 'Effacé', description: 'Le contenu a été effacé.' });
   }
+  
+  const openAnalysisModal = () => {
+    if (!transcription.trim()) {
+      toast({
+        variant: 'destructive',
+        title: 'Aucun texte à analyser',
+        description: 'Veuillez d\'abord transcrire ou taper du texte.',
+      });
+      return;
+    }
+    setEditableNote(transcription);
+    setAnalysisResult(null);
+    setIsAnalysisModalOpen(true);
+  };
+  
+  const handleAnalyzeAction = async () => {
+    setIsAnalyzing(true);
+    try {
+      const result = await analyzeNote(editableNote);
+      setAnalysisResult(result);
+      toast({ title: 'Analyse terminée !' });
+    } catch (error: any) {
+      toast({
+        variant: 'destructive',
+        title: 'Erreur d\'analyse',
+        description: error.message || 'Une erreur est survenue.',
+      });
+    } finally {
+      setIsAnalyzing(false);
+    }
+  };
 
   return (
     <div className="w-full space-y-6">
@@ -178,8 +236,8 @@ export default function AssistantPage() {
                   <Label htmlFor="live-transcription">Transc. directe</Label>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  <Button variant="outline"><FileEdit className="mr-2 h-4 w-4" />Édition & Analyse</Button>
-                  <Button variant="outline" onClick={handleCopyToClipboard}>
+                  <Button variant="outline" onClick={openAnalysisModal}><FileEdit className="mr-2 h-4 w-4" />Édition &amp; Analyse</Button>
+                  <Button variant="outline" onClick={handleMainCopy}>
                     <Copy className="mr-2 h-4 w-4" />
                     {hasCopied ? 'Copié !' : 'Copier le texte'}
                   </Button>
@@ -227,6 +285,113 @@ export default function AssistantPage() {
           </Card>
         </TabsContent>
       </Tabs>
+      
+      <Dialog open={isAnalysisModalOpen} onOpenChange={setIsAnalysisModalOpen}>
+        <DialogContent className="max-w-4xl h-[90vh]">
+          <DialogHeader>
+            <DialogTitle>Édition et Analyse IA</DialogTitle>
+            <DialogDescription>
+              Modifiez votre note ci-dessous, puis cliquez sur "Analyser" pour obtenir un résumé, des actions et une version corrigée par l'IA.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 flex-1 overflow-hidden">
+            <div className="flex flex-col gap-4">
+              <Label htmlFor="editable-note" className="font-semibold">Votre Note</Label>
+              <Textarea
+                id="editable-note"
+                value={editableNote}
+                onChange={(e) => setEditableNote(e.target.value)}
+                className="flex-1 text-base"
+                placeholder="Votre texte à analyser..."
+              />
+              <Button onClick={handleAnalyzeAction} disabled={isAnalyzing || !editableNote.trim()}>
+                {isAnalyzing ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Sparkles className="mr-2 h-4 w-4" />}
+                Analyser avec l'IA
+              </Button>
+            </div>
+            
+            <ScrollArea className="h-full">
+              <div className="space-y-6 pr-4">
+                {isAnalyzing && !analysisResult && (
+                  <div className="flex flex-col items-center justify-center h-full gap-4 text-muted-foreground">
+                    <Loader2 className="h-8 w-8 animate-spin" />
+                    <p>Analyse en cours...</p>
+                    <p className="text-sm text-center">L'IA est en train de lire et de traiter votre note.</p>
+                  </div>
+                )}
+                {analysisResult && (
+                  <div className="space-y-6">
+                    <Card>
+                      <CardHeader>
+                        <CardTitle className="text-lg flex items-center justify-between">
+                          Titre suggéré
+                          <Button size="icon" variant="ghost" onClick={() => handleCopyToClipboard(analysisResult.title, 'Titre copié !')}>
+                            <Copy className="h-4 w-4" />
+                          </Button>
+                        </CardTitle>
+                      </CardHeader>
+                      <CardContent>
+                        <p>{analysisResult.title}</p>
+                      </CardContent>
+                    </Card>
+                    <Card>
+                      <CardHeader>
+                         <CardTitle className="text-lg flex items-center justify-between">
+                          Résumé
+                           <Button size="icon" variant="ghost" onClick={() => handleCopyToClipboard(analysisResult.summary, 'Résumé copié !')}>
+                            <Copy className="h-4 w-4" />
+                          </Button>
+                        </CardTitle>
+                      </CardHeader>
+                      <CardContent>
+                        <p className="text-sm leading-relaxed">{analysisResult.summary}</p>
+                      </CardContent>
+                    </Card>
+                    <Card>
+                      <CardHeader>
+                         <CardTitle className="text-lg flex items-center justify-between">
+                          Actions à entreprendre
+                           <Button size="icon" variant="ghost" onClick={() => handleCopyToClipboard(analysisResult.actionItems.join('\n'), 'Actions copiées !')}>
+                            <Copy className="h-4 w-4" />
+                          </Button>
+                        </CardTitle>
+                      </CardHeader>
+                      <CardContent>
+                        {analysisResult.actionItems.length > 0 ? (
+                          <ul className="space-y-2 list-disc pl-5 text-sm">
+                            {analysisResult.actionItems.map((item, index) => <li key={index}>{item}</li>)}
+                          </ul>
+                        ) : (
+                          <p className="text-sm text-muted-foreground">Aucune action claire n'a été identifiée.</p>
+                        )}
+                      </CardContent>
+                    </Card>
+                    <Card>
+                       <CardHeader>
+                         <CardTitle className="text-lg flex items-center justify-between">
+                          Texte Corrigé
+                           <Button size="icon" variant="ghost" onClick={() => handleCopyToClipboard(analysisResult.correctedText, 'Texte corrigé copié !')}>
+                            <Copy className="h-4 w-4" />
+                          </Button>
+                        </CardTitle>
+                      </CardHeader>
+                      <CardContent>
+                        <p className="text-sm leading-relaxed whitespace-pre-wrap">{analysisResult.correctedText}</p>
+                      </CardContent>
+                    </Card>
+                  </div>
+                )}
+              </div>
+            </ScrollArea>
+
+          </div>
+          <DialogFooter>
+            <DialogClose asChild>
+              <Button type="button" variant="secondary">Fermer</Button>
+            </DialogClose>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
