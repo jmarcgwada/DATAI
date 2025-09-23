@@ -450,10 +450,10 @@ function AssistantPageContent() {
                         <CardContent className="space-y-4">
                            {isAnalyzing('summarize') ? (
                                 <div className="flex items-center justify-center h-48 text-muted-foreground"> <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Génération du résumé...</div>
-                           ) : analysisResult.conciseSummary && analysisResult.title ? (
+                           ) : (analysisResult.conciseSummary || analysisResult.title) ? (
                             <>
-                                <p className="font-semibold text-base">{analysisResult.title}</p>
-                                <p className="text-sm leading-relaxed">{analysisResult.conciseSummary}</p>
+                                {analysisResult.title && <p className="font-semibold text-base">{analysisResult.title}</p>}
+                                {analysisResult.conciseSummary && <p className="text-sm leading-relaxed">{analysisResult.conciseSummary}</p>}
                             </>
                            ) : (
                               <div className="flex items-center justify-center h-48 text-muted-foreground">Cliquez sur l'onglet pour générer le résumé.</div>
