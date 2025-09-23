@@ -32,7 +32,7 @@ import {
   DialogFooter,
   DialogClose,
 } from '@/components/ui/dialog';
-import type { AnalyzeNoteOutput, AnalysisTask } from '@/ai/flows/analyze-note';
+import type { AnalyzeNoteOutput } from '@/ai/flows/analyze-note';
 import { analyzeNote } from './actions';
 import { ScrollArea } from '@/components/ui/scroll-area';
 
@@ -60,7 +60,8 @@ function AssistantPageContent() {
   const [isAnalysisModalOpen, setIsAnalysisModalOpen] = useState(false);
   const [analysisResult, setAnalysisResult] = useState<Partial<AnalyzeNoteOutput>>({});
   const [activeAnalysisTab, setActiveAnalysisTab] = useState('corrected');
-  const [analyzingTasks, setAnalyzingTasks] = useState<AnalysisTask[]>([]);
+  const [analyzingTasks, setAnalyzingTasks] = useState<string[]>([]);
+
 
   const recognitionRef = useRef<any>(null);
   const { toast } = useToast();
@@ -177,26 +178,22 @@ function AssistantPageContent() {
       toast({ title: 'Effacé', description: 'Le contenu a été effacé.' });
   }
 
-  const runAnalysis = async (tasks: AnalysisTask[], text: string) => {
-    if (analyzingTasks.some(t => tasks.includes(t))) return;
+  const runAnalysis = async (text: string) => {
+    if (analyzingTasks.length > 0) return;
 
-    setAnalyzingTasks(prev => [...prev, ...tasks]);
+    setAnalyzingTasks(['correct', 'summarize', 'describe']);
     try {
-        const result = await analyzeNote({
-            noteContent: text,
-            tasksToPerform: tasks,
-        });
-        setAnalysisResult(prev => ({...prev, ...result}));
+        const result = await analyzeNote(text);
+        setAnalysisResult(result);
     } catch (error: any) {
         toast({
             variant: 'destructive',
             title: 'Erreur d\'analyse',
             description: error.message || 'Une erreur est survenue.',
         });
-        // Optionnel: fermer le modal en cas d'erreur
-        // setIsAnalysisModalOpen(false);
+        setIsAnalysisModalOpen(false);
     } finally {
-        setAnalyzingTasks(prev => prev.filter(t => !tasks.includes(t)));
+        setAnalyzingTasks([]);
     }
   };
   
@@ -211,18 +208,11 @@ function AssistantPageContent() {
     }
     setAnalysisResult({});
     setIsAnalysisModalOpen(true);
-    setActiveAnalysisTab('corrected');
-    // Lancer uniquement la correction au début
-    runAnalysis(['correct'], transcription);
+    runAnalysis(transcription);
   };
   
   const handleTabChange = (tab: string) => {
     setActiveAnalysisTab(tab);
-    if (tab === 'summary' && !analysisResult.conciseSummary && analysisResult.correctedText) {
-        runAnalysis(['summarize'], analysisResult.correctedText);
-    } else if (tab === 'details' && !analysisResult.detailedDescription && analysisResult.correctedText) {
-        runAnalysis(['describe'], analysisResult.correctedText);
-    }
   };
 
   const handleSaveNote = async () => {
@@ -270,7 +260,7 @@ function AssistantPageContent() {
     });
   }
   
-  const isAnalyzing = (task: AnalysisTask) => analyzingTasks.includes(task);
+  const isAnalyzing = (task: string) => analyzingTasks.includes(task);
 
   return (
     <div className="w-full space-y-6">
@@ -382,7 +372,7 @@ function AssistantPageContent() {
                         </CardHeader>
                         <CardContent>
                             <ScrollArea className="h-48">
-                                {isAnalyzing('correct') ? (
+                                {isAnalyzing('correct') || !analysisResult.correctedText ? (
                                     <div className="flex items-center justify-center h-full text-muted-foreground"> <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Correction en cours...</div>
                                 ) : (
                                     <p className="text-sm leading-relaxed whitespace-pre-wrap pr-4">{analysisResult.correctedText}</p>
@@ -402,7 +392,7 @@ function AssistantPageContent() {
                             </CardTitle>
                         </CardHeader>
                         <CardContent className="space-y-4">
-                           {isAnalyzing('summarize') ? (
+                           {isAnalyzing('summarize') || !analysisResult.conciseSummary ? (
                                 <div className="flex items-center justify-center h-full text-muted-foreground"> <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Génération du résumé...</div>
                            ) : (
                             <>
@@ -425,7 +415,7 @@ function AssistantPageContent() {
                         </CardHeader>
                         <CardContent>
                             <ScrollArea className="h-48">
-                               {isAnalyzing('describe') ? (
+                               {isAnalyzing('describe') || !analysisResult.detailedDescription ? (
                                     <div className="flex items-center justify-center h-full text-muted-foreground"> <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Génération de la description...</div>
                                ) : (
                                 analysisResult.detailedDescription && (
