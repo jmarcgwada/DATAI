@@ -16,6 +16,11 @@ const AnalyzeNoteInputSchema = z.object({
   noteContent: z.string().describe('The text content of the note to analyze.'),
   tasks: z.array(z.string()).describe("A list of tasks to perform: 'title', 'correct', 'summarize', 'describe'"),
   baseText: z.string().optional().describe('The base text to use for summarization/description, usually the corrected text.'),
+  // Add boolean flags for Handlebars
+  doCorrect: z.boolean().optional(),
+  doTitle: z.boolean().optional(),
+  doSummarize: z.boolean().optional(),
+  doDescribe: z.boolean().optional(),
 });
 export type AnalyzeNoteInput = z.infer<typeof AnalyzeNoteInputSchema>;
 
@@ -38,7 +43,7 @@ const prompt = ai.definePrompt({
   output: { schema: AnalyzeNoteOutputSchema },
   prompt: `You are an expert assistant. Your task is to analyze the following note content based on the requested tasks.
 
-{{#if (contains tasks "correct")}}
+{{#if doCorrect}}
 You must correct any spelling or grammar mistakes in the original text and provide the fully corrected version in the 'correctedText' field.
 The text to correct is:
 ---
@@ -46,7 +51,7 @@ The text to correct is:
 ---
 {{/if}}
 
-{{#if (contains tasks "title")}}
+{{#if doTitle}}
 You must generate a relevant and concise title for the note.
 Base text for analysis:
 ---
@@ -56,7 +61,7 @@ Fill the 'title' field.
 {{/if}}
 
 
-{{#if (contains tasks "summarize")}}
+{{#if doSummarize}}
 You must generate a brief summary (1-2 sentences).
 Base text for analysis:
 ---
@@ -65,7 +70,7 @@ Base text for analysis:
 Fill the 'conciseSummary' field.
 {{/if}}
 
-{{#if (contains tasks "describe")}}
+{{#if doDescribe}}
 You must generate a detailed, structured description of the note. Use Markdown for clarity (e.g., bullet points, bold text) to elaborate on the key points.
 Use the corrected text if provided as a base for better accuracy.
 Base text for analysis:
@@ -84,15 +89,16 @@ const analyzeNoteFlow = ai.defineFlow(
     outputSchema: z.record(z.any()),
   },
   async (input) => {
-    // Helper function for handlebars must be registered inside the flow
-    const contains = function (array: any[] | undefined, value: any, options: any) {
-        if (array && array.includes(value)) {
-            return options.fn(this);
-        }
+    
+    const flowInput = {
+      ...input,
+      doCorrect: input.tasks.includes('correct'),
+      doTitle: input.tasks.includes('title'),
+      doSummarize: input.tasks.includes('summarize'),
+      doDescribe: input.tasks.includes('describe'),
     };
-    ai.handlebars.registerHelper('contains', contains);
 
-    const { output } = await prompt(input);
+    const { output } = await prompt(flowInput);
     return output || {};
   }
 );

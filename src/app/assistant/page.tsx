@@ -193,10 +193,12 @@ function AssistantPageContent() {
       const result = await analyzeNote({
         noteContent: transcription,
         tasks: tasksToRun,
-        baseText: analysisResult.correctedText || transcription,
+        baseText: analysisResult?.correctedText || transcription,
       });
 
-      setAnalysisResult(prev => ({ ...prev, ...result }));
+      if (result) {
+        setAnalysisResult(prev => ({ ...prev, ...result }));
+      }
 
     } catch (error: any) {
         toast({
@@ -226,6 +228,7 @@ function AssistantPageContent() {
   
   const handleTabChange = (tab: string) => {
     setActiveAnalysisTab(tab);
+    // Secure check for properties before running analysis
     if (tab === 'title' && !analysisResult.title && !analyzingTasks.includes('title')) {
         runAnalysis(['title']);
     } else if (tab === 'summary' && !analysisResult.conciseSummary && !analyzingTasks.includes('summarize')) {
@@ -280,19 +283,19 @@ function AssistantPageContent() {
 
     switch (activeAnalysisTab) {
       case 'title':
-        contentToReplace = analysisResult.title;
+        contentToReplace = analysisResult?.title;
         toastMessage = 'Transcription remplacée par le titre.';
         break;
       case 'corrected':
-        contentToReplace = analysisResult.correctedText;
+        contentToReplace = analysisResult?.correctedText;
         toastMessage = 'Transcription remplacée par le texte corrigé.';
         break;
       case 'summary':
-        contentToReplace = analysisResult.conciseSummary;
+        contentToReplace = analysisResult?.conciseSummary;
         toastMessage = 'Transcription remplacée par le résumé.';
         break;
       case 'details':
-        contentToReplace = analysisResult.detailedDescription;
+        contentToReplace = analysisResult?.detailedDescription;
         toastMessage = 'Transcription remplacée par le descriptif détaillé.';
         break;
     }
@@ -426,7 +429,7 @@ function AssistantPageContent() {
                         <CardHeader>
                             <CardTitle className="text-lg flex items-center justify-between">
                                 Texte Corrigé
-                                <Button size="icon" variant="ghost" onClick={() => handleCopyToClipboard(analysisResult.correctedText, 'corrected')} disabled={!analysisResult.correctedText || copiedStates.corrected}>
+                                <Button size="icon" variant="ghost" onClick={() => handleCopyToClipboard(analysisResult?.correctedText, 'corrected')} disabled={!analysisResult?.correctedText || copiedStates.corrected}>
                                     {copiedStates.corrected ? <Check className="h-4 w-4 text-green-500" /> : <Copy className="h-4 w-4" />}
                                 </Button>
                             </CardTitle>
@@ -449,7 +452,7 @@ function AssistantPageContent() {
                         <CardHeader>
                             <CardTitle className="text-lg flex items-center justify-between">
                                 Titre
-                                <Button size="icon" variant="ghost" onClick={() => handleCopyToClipboard(analysisResult.title, 'title')} disabled={!analysisResult.title || copiedStates.title}>
+                                <Button size="icon" variant="ghost" onClick={() => handleCopyToClipboard(analysisResult?.title, 'title')} disabled={!analysisResult?.title || copiedStates.title}>
                                     {copiedStates.title ? <Check className="h-4 w-4 text-green-500" /> : <Copy className="h-4 w-4" />}
                                 </Button>
                             </CardTitle>
@@ -458,7 +461,7 @@ function AssistantPageContent() {
                            <div className="h-48">
                                {isAnalyzing('title') ? (
                                     <div className="flex items-center justify-center h-full text-muted-foreground"> <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Génération du titre...</div>
-                               ) : analysisResult.title ? (
+                               ) : analysisResult?.title ? (
                                  <p className="font-semibold text-base">{analysisResult.title}</p>
                                ) : (
                                   <div className="flex items-center justify-center h-full text-muted-foreground">Cliquez sur l'onglet pour générer le titre.</div>
@@ -472,7 +475,7 @@ function AssistantPageContent() {
                         <CardHeader>
                             <CardTitle className="text-lg flex items-center justify-between">
                                 Résumé Concis
-                                <Button size="icon" variant="ghost" onClick={() => handleCopyToClipboard(analysisResult.conciseSummary, 'summary')} disabled={!analysisResult.conciseSummary || copiedStates.summary}>
+                                <Button size="icon" variant="ghost" onClick={() => handleCopyToClipboard(analysisResult?.conciseSummary, 'summary')} disabled={!analysisResult?.conciseSummary || copiedStates.summary}>
                                     {copiedStates.summary ? <Check className="h-4 w-4 text-green-500" /> : <Copy className="h-4 w-4" />}
                                 </Button>
                             </CardTitle>
@@ -481,7 +484,7 @@ function AssistantPageContent() {
                            <ScrollArea className="h-48">
                                {isAnalyzing('summarize') ? (
                                     <div className="flex items-center justify-center h-full text-muted-foreground"> <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Génération du résumé...</div>
-                               ) : analysisResult.conciseSummary ? (
+                               ) : analysisResult?.conciseSummary ? (
                                 <p className="text-sm leading-relaxed whitespace-pre-wrap pr-4">{analysisResult.conciseSummary}</p>
                                ) : (
                                   <div className="flex items-center justify-center h-full text-muted-foreground">Cliquez sur l'onglet pour générer le résumé.</div>
@@ -495,7 +498,7 @@ function AssistantPageContent() {
                         <CardHeader>
                             <CardTitle className="text-lg flex items-center justify-between">
                                 Descriptif Détaillé
-                                <Button size="icon" variant="ghost" onClick={() => handleCopyToClipboard(analysisResult.detailedDescription, 'details')} disabled={!analysisResult.detailedDescription || copiedStates.details}>
+                                <Button size="icon" variant="ghost" onClick={() => handleCopyToClipboard(analysisResult?.detailedDescription, 'details')} disabled={!analysisResult?.detailedDescription || copiedStates.details}>
                                     {copiedStates.details ? <Check className="h-4 w-4 text-green-500" /> : <Copy className="h-4 w-4" />}
                                 </Button>
                             </CardTitle>
@@ -504,7 +507,7 @@ function AssistantPageContent() {
                             <ScrollArea className="h-48">
                                {isAnalyzing('describe') ? (
                                     <div className="flex items-center justify-center h-full text-muted-foreground"> <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Génération de la description...</div>
-                               ) : analysisResult.detailedDescription ? (
+                               ) : analysisResult?.detailedDescription ? (
                                     <div className="text-sm leading-relaxed whitespace-pre-wrap pr-4" dangerouslySetInnerHTML={{ __html: analysisResult.detailedDescription.replace(/\n/g, '<br />') }} />
                                ) : (
                                   <div className="flex items-center justify-center h-full text-muted-foreground">Cliquez sur l'onglet pour générer le descriptif.</div>
