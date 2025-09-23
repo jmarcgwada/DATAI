@@ -1,6 +1,6 @@
 'use server';
 /**
- * @fileOverview Analyzes a note's content to generate a title, summary, action items, and corrected text.
+ * @fileOverview Analyzes a note's content to generate a title, summary, corrected text, and a detailed description.
  *
  * - analyzeNote - A function that handles the note analysis process.
  * - AnalyzeNoteInput - The input type for the analyzeNote function.
@@ -17,8 +17,8 @@ export type AnalyzeNoteInput = z.infer<typeof AnalyzeNoteInputSchema>;
 
 const AnalyzeNoteOutputSchema = z.object({
   title: z.string().describe('A relevant and concise title for the note.'),
-  summary: z.string().describe('A brief summary of the note content.'),
-  actionItems: z.array(z.string()).describe('A list of action items or tasks extracted from the note.'),
+  conciseSummary: z.string().describe('A brief and concise summary of the note content (1-2 sentences).'),
+  detailedDescription: z.string().describe('A detailed, structured description of the note content, using Markdown for formatting (like bullet points or bold text). This should elaborate on the key points.'),
   correctedText: z.string().describe('The original note content with grammar and spelling mistakes corrected.'),
 });
 export type AnalyzeNoteOutput = z.infer<typeof AnalyzeNoteOutputSchema>;
@@ -36,8 +36,8 @@ const prompt = ai.definePrompt({
 
 Based on the text provided, you must:
 1.  Generate a relevant and concise title for the note.
-2.  Provide a brief summary of the key points.
-3.  Extract any potential action items, tasks, or follow-ups. If there are no action items, return an empty array.
+2.  Provide a brief and concise summary (1-2 sentences).
+3.  Generate a detailed, structured description of the note. Use Markdown for clarity (e.g., bullet points, bold text) to elaborate on the key points.
 4.  Correct any spelling or grammar mistakes in the original text and provide the fully corrected version.
 
 Analyze the following note:

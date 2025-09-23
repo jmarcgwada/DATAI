@@ -320,7 +320,7 @@ export default function AssistantPage() {
           <DialogHeader>
             <DialogTitle>Analyse par l'IA</DialogTitle>
             <DialogDescription>
-              Voici les résultats de l'analyse de votre note par l'intelligence artificielle.
+              Voici les résultats de l'analyse de votre note. Vous pouvez copier le titre ou le contenu de chaque section.
             </DialogDescription>
           </DialogHeader>
           <div className="py-4">
@@ -331,49 +331,12 @@ export default function AssistantPage() {
                 <p className="text-sm text-center">L'IA est en train de lire et de traiter votre note.</p>
               </div>
             ) : analysisResult ? (
-              <Tabs defaultValue="summary" className="w-full">
-                <TabsList className="grid w-full grid-cols-4">
-                  <TabsTrigger value="summary">Résumé</TabsTrigger>
-                  <TabsTrigger value="actions">Actions</TabsTrigger>
+              <Tabs defaultValue="corrected" className="w-full">
+                <TabsList className="grid w-full grid-cols-3">
                   <TabsTrigger value="corrected">Texte Corrigé</TabsTrigger>
-                   <TabsTrigger value="title">Titre</TabsTrigger>
+                  <TabsTrigger value="summary">Résumé Concis</TabsTrigger>
+                  <TabsTrigger value="details">Descriptif Détaillé</TabsTrigger>
                 </TabsList>
-                <TabsContent value="summary">
-                  <Card>
-                    <CardHeader>
-                      <CardTitle className="text-lg flex items-center justify-between">
-                        Résumé
-                        <Button size="icon" variant="ghost" onClick={() => handleCopyToClipboard(analysisResult.summary, 'Résumé copié !')}>
-                          <Copy className="h-4 w-4" />
-                        </Button>
-                      </CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                      <p className="text-sm leading-relaxed">{analysisResult.summary}</p>
-                    </CardContent>
-                  </Card>
-                </TabsContent>
-                <TabsContent value="actions">
-                  <Card>
-                    <CardHeader>
-                      <CardTitle className="text-lg flex items-center justify-between">
-                        Actions à entreprendre
-                        <Button size="icon" variant="ghost" onClick={() => handleCopyToClipboard(analysisResult.actionItems.join('\n'), 'Actions copiées !')}>
-                          <Copy className="h-4 w-4" />
-                        </Button>
-                      </CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                      {analysisResult.actionItems.length > 0 ? (
-                        <ul className="space-y-2 list-disc pl-5 text-sm">
-                          {analysisResult.actionItems.map((item, index) => <li key={index}>{item}</li>)}
-                        </ul>
-                      ) : (
-                        <p className="text-sm text-muted-foreground">Aucune action claire n'a été identifiée.</p>
-                      )}
-                    </CardContent>
-                  </Card>
-                </TabsContent>
                 <TabsContent value="corrected">
                   <Card>
                     <CardHeader>
@@ -391,18 +354,36 @@ export default function AssistantPage() {
                     </CardContent>
                   </Card>
                 </TabsContent>
-                 <TabsContent value="title">
+                <TabsContent value="summary">
                   <Card>
                     <CardHeader>
                       <CardTitle className="text-lg flex items-center justify-between">
-                        Titre suggéré
-                        <Button size="icon" variant="ghost" onClick={() => handleCopyToClipboard(analysisResult.title, 'Titre copié !')}>
+                        Résumé Concis & Titre
+                        <Button size="icon" variant="ghost" onClick={() => handleCopyToClipboard(analysisResult.title + '\n\n' + analysisResult.conciseSummary, 'Résumé et titre copiés !')}>
+                          <Copy className="h-4 w-4" />
+                        </Button>
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                      <p className="font-semibold text-base">{analysisResult.title}</p>
+                      <p className="text-sm leading-relaxed">{analysisResult.conciseSummary}</p>
+                    </CardContent>
+                  </Card>
+                </TabsContent>
+                <TabsContent value="details">
+                  <Card>
+                    <CardHeader>
+                      <CardTitle className="text-lg flex items-center justify-between">
+                        Descriptif Détaillé
+                        <Button size="icon" variant="ghost" onClick={() => handleCopyToClipboard(analysisResult.detailedDescription, 'Description détaillée copiée !')}>
                           <Copy className="h-4 w-4" />
                         </Button>
                       </CardTitle>
                     </CardHeader>
                     <CardContent>
-                      <p>{analysisResult.title}</p>
+                      <ScrollArea className="h-48">
+                        <div className="text-sm leading-relaxed whitespace-pre-wrap pr-4" dangerouslySetInnerHTML={{ __html: analysisResult.detailedDescription.replace(/\n/g, '<br />') }} />
+                      </ScrollArea>
                     </CardContent>
                   </Card>
                 </TabsContent>
@@ -423,5 +404,3 @@ export default function AssistantPage() {
     </div>
   );
 }
-
-    
