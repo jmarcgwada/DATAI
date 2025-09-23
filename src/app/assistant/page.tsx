@@ -187,7 +187,7 @@ function AssistantPageContent() {
 
   const runAnalysis = useCallback(async (tasksToRun: AnalyzeNoteTask[]) => {
     if (tasksToRun.length === 0 || !transcription.trim()) return;
-    
+
     setAnalyzingTasks(prev => [...new Set([...prev, ...tasksToRun])]);
     try {
       const baseTextForAnalysis = analysisResult?.correctedText || transcription;
@@ -212,7 +212,7 @@ function AssistantPageContent() {
         setAnalyzingTasks(prev => prev.filter(t => !tasksToRun.includes(t)));
     }
   }, [transcription, analysisResult.correctedText, toast]);
-  
+
   const openAnalysisModal = async () => {
     if (!transcription.trim()) {
       toast({
@@ -228,11 +228,11 @@ function AssistantPageContent() {
     setCopiedStates({ title: false, corrected: false, summary: false, details: false });
     setActiveAnalysisTab('corrected');
     setIsAnalysisModalOpen(true);
-    
+
     // Only run the 'correct' task on open
     runAnalysis(['correct']);
   };
-  
+
   const handleTabChange = (tab: string) => {
     setActiveAnalysisTab(tab);
     // If the data for the tab isn't there and isn't already being fetched, fetch it.
