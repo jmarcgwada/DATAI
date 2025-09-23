@@ -11,9 +11,10 @@ export async function analyzeNote(noteContent: string): Promise<AnalyzeNoteOutpu
   try {
     const result = await analyzeNoteFlow({ noteContent });
     return result;
-  } catch (e) {
+  } catch (e: any) {
     console.error(e);
-    throw new Error('Failed to analyze the note. The AI model might be unavailable or the input is invalid.');
+    const errorMessage = e.message || 'Failed to analyze the note. The AI model might be unavailable or the input is invalid.';
+    throw new Error(errorMessage);
   }
 }
 
