@@ -25,10 +25,10 @@ const AnalyzeNoteInputSchema = z.object({
 export type AnalyzeNoteInput = z.infer<typeof AnalyzeNoteInputSchema>;
 
 const AnalyzeNoteOutputSchema = z.object({
-  title: z.string().optional().describe('A relevant and concise title for the note.'),
-  conciseSummary: z.string().optional().describe('A brief and concise summary of the note content (1-2 sentences).'),
-  detailedDescription: z.string().optional().describe('A detailed, structured description of the note content, using Markdown for formatting (like bullet points or bold text). This should elaborate on the key points.'),
-  correctedText: z.string().optional().describe('The original note content with grammar and spelling mistakes corrected.'),
+  title: z.string().optional().describe('A relevant and concise title for the note, in French.'),
+  conciseSummary: z.string().optional().describe('A brief and concise summary of the note content (1-2 sentences), in French.'),
+  detailedDescription: z.string().optional().describe('A detailed, structured description of the note content, using Markdown for formatting (like bullet points or bold text), in French. This should elaborate on the key points.'),
+  correctedText: z.string().optional().describe('The original note content with grammar and spelling mistakes corrected. The language of the correction should match the source language.'),
 });
 export type AnalyzeNoteOutput = z.infer<typeof AnalyzeNoteOutputSchema>;
 
@@ -42,9 +42,10 @@ const prompt = ai.definePrompt({
   input: { schema: AnalyzeNoteInputSchema },
   output: { schema: AnalyzeNoteOutputSchema },
   prompt: `You are an expert assistant. Your task is to analyze the following note content based on the requested tasks.
+All of your generated text output (title, summary, description) MUST be in French.
 
 {{#if doCorrect}}
-You must correct any spelling or grammar mistakes in the original text and provide the fully corrected version in the 'correctedText' field.
+You must correct any spelling or grammar mistakes in the original text and provide the fully corrected version in the 'correctedText' field. The corrected text should be in the same language as the original text.
 The text to correct is:
 ---
 {{{noteContent}}}
@@ -52,7 +53,7 @@ The text to correct is:
 {{/if}}
 
 {{#if doTitle}}
-You must generate a relevant and concise title for the note.
+You must generate a relevant and concise title for the note in French.
 Base text for analysis:
 ---
 {{{baseText}}}
@@ -62,7 +63,7 @@ Fill the 'title' field.
 
 
 {{#if doSummarize}}
-You must generate a brief summary (1-2 sentences).
+You must generate a brief summary (1-2 sentences) in French.
 Base text for analysis:
 ---
 {{{baseText}}}
@@ -71,7 +72,7 @@ Fill the 'conciseSummary' field.
 {{/if}}
 
 {{#if doDescribe}}
-You must generate a detailed, structured description of the note. Use Markdown for clarity (e.g., bullet points, bold text) to elaborate on the key points.
+You must generate a detailed, structured description of the note in French. Use Markdown for clarity (e.g., bullet points, bold text) to elaborate on the key points.
 Use the corrected text if provided as a base for better accuracy.
 Base text for analysis:
 ---
