@@ -571,25 +571,28 @@ export default function FileAnalyzerPage() {
                 <div className="space-y-2 py-2">
                   {filteredMessages.map((message) => (
                     <div 
-                        key={message.id} 
+                        key={message.id}
+                        onClick={() => handleSelectionChange(message.id)}
                         data-state={message.selected ? 'selected' : 'unselected'} 
                         className={cn(
-                            "flex items-start gap-4 px-4 py-3 rounded-lg",
+                            "flex items-start gap-4 px-4 py-3 rounded-lg cursor-pointer",
                             message.speaker === 'Jean Marc' && 'bg-blue-300/50',
                             message.speaker === 'Gemini' && 'bg-purple-300/50',
                             "data-[state=selected]:bg-primary/30"
                         )}
                     >
-                      <Checkbox
-                          checked={!!message.selected}
-                          onCheckedChange={() => handleSelectionChange(message.id)}
-                          aria-label="Select row"
-                          className="mt-1"
-                      />
+                      <div className="flex items-start" onClick={(e) => e.stopPropagation()}>
+                        <Checkbox
+                            checked={!!message.selected}
+                            onCheckedChange={() => handleSelectionChange(message.id)}
+                            aria-label="Select row"
+                            className="mt-1"
+                        />
+                      </div>
                       <div className="w-[50px] shrink-0 font-mono text-xs text-muted-foreground pt-1.5">{message.order}</div>
                       <div className="w-[150px] shrink-0 font-medium">{message.speaker}</div>
                       <div className="flex-1 whitespace-pre-wrap">{message.content}</div>
-                      <div className="w-[120px] text-right shrink-0 flex items-center justify-end">
+                      <div className="w-[120px] text-right shrink-0 flex items-center justify-end" onClick={(e) => e.stopPropagation()}>
                         <Tooltip>
                             <TooltipTrigger asChild>
                                 <Button variant="ghost" size="icon" asChild>
@@ -647,3 +650,5 @@ export default function FileAnalyzerPage() {
     </div>
   );
 }
+
+    
