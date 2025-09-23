@@ -382,7 +382,9 @@ export default function AssistantPage() {
                     </CardHeader>
                     <CardContent>
                       <ScrollArea className="h-48">
-                        <div className="text-sm leading-relaxed whitespace-pre-wrap pr-4" dangerouslySetInnerHTML={{ __html: analysisResult.detailedDescription.replace(/\n/g, '<br />') }} />
+                        {analysisResult.detailedDescription && (
+                           <div className="text-sm leading-relaxed whitespace-pre-wrap pr-4" dangerouslySetInnerHTML={{ __html: analysisResult.detailedDescription.replace(/\n/g, '<br />') }} />
+                        )}
                       </ScrollArea>
                     </CardContent>
                   </Card>
