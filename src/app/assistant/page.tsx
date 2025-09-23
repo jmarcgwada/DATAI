@@ -193,7 +193,7 @@ function AssistantPageContent() {
       const result = await analyzeNote({
         noteContent: transcription,
         tasks: tasksToRun,
-        baseText: tasksToRun.includes('correct') ? transcription : analysisResult.correctedText,
+        baseText: analysisResult.correctedText || transcription,
       });
 
       setAnalysisResult(prev => ({ ...prev, ...result }));
@@ -450,7 +450,7 @@ function AssistantPageContent() {
                         <CardContent className="space-y-4">
                            {isAnalyzing('summarize') && !analysisResult.conciseSummary ? (
                                 <div className="flex items-center justify-center h-48 text-muted-foreground"> <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Génération du résumé...</div>
-                           ) : analysisResult.conciseSummary ? (
+                           ) : analysisResult.conciseSummary && analysisResult.title ? (
                             <>
                                 <p className="font-semibold text-base">{analysisResult.title}</p>
                                 <p className="text-sm leading-relaxed">{analysisResult.conciseSummary}</p>
@@ -506,3 +506,5 @@ export default function AssistantPage() {
         </Suspense>
     );
 }
+
+    
