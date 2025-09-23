@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef, Suspense, useCallback } from 'react';
 import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
+import { useSearchParams, useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
@@ -36,6 +36,7 @@ import {
 import type { AnalyzeNoteOutput, AnalyzeNoteTask } from '@/ai/flows/analyze-note';
 import { analyzeNote } from './actions';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import type { Message } from '@/app/analyzer/page';
 
 
 // Déclaration pour l'API SpeechRecognition qui peut ne pas être dans les types standard
@@ -47,8 +48,10 @@ declare global {
 }
 
 function AssistantPageContent() {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const noteContentFromQuery = searchParams.get('note_content');
+  const messageIdFromQuery = searchParams.get('message_id');
 
   const [transcription, setTranscription] = useState('');
   const [inputText, setInputText] = useState('');
@@ -254,25 +257,41 @@ function AssistantPageContent() {
       });
       return;
     }
-    let currentSavingTasks: AnalyzeNoteTask[] = ['save'];
-    setAnalyzingTasks(prev => [...prev, ...currentSavingTasks]);
+    
+    setAnalyzingTasks(prev => [...prev, 'save']);
     try {
-      const existingNotesRaw = localStorage.getItem('saved_notes');
-      const existingNotes = existingNotesRaw ? JSON.parse(existingNotesRaw) : [];
-      const newNote = {
-        id: `note-${Date.now()}`,
-        content: transcription,
-        createdAt: new Date().toISOString(),
-        title: `Note du ${new Date().toLocaleDateString('fr-FR')}`
-      };
-      const updatedNotes = [...existingNotes, newNote];
-      localStorage.setItem('saved_notes', JSON.stringify(updatedNotes));
+      // If we are editing a specific message from the analyzer
+      if (messageIdFromQuery) {
+        const storedMessagesRaw = localStorage.getItem('conversation_messages');
+        const storedMessages: Message[] = storedMessagesRaw ? JSON.parse(storedMessagesRaw) : [];
+        const updatedMessages = storedMessages.map(msg => 
+          msg.id === messageIdFromQuery ? { ...msg, content: transcription } : msg
+        );
+        localStorage.setItem('conversation_messages', JSON.stringify(updatedMessages));
+        toast({
+          title: 'Message modifié !',
+          description: 'Le message a été mis à jour. Redirection vers l\'analyseur...',
+        });
+        router.push('/analyzer');
+      } else {
+        // Original behavior: save as a new note
+        const existingNotesRaw = localStorage.getItem('saved_notes');
+        const existingNotes = existingNotesRaw ? JSON.parse(existingNotesRaw) : [];
+        const newNote = {
+          id: `note-${Date.now()}`,
+          content: transcription,
+          createdAt: new Date().toISOString(),
+          title: `Note du ${new Date().toLocaleDateString('fr-FR')}`
+        };
+        const updatedNotes = [...existingNotes, newNote];
+        localStorage.setItem('saved_notes', JSON.stringify(updatedNotes));
 
-      toast({
-        title: 'Note enregistrée !',
-        description: `La note a été sauvegardée localement.`,
-      });
-      handleClearText();
+        toast({
+          title: 'Note enregistrée !',
+          description: `La note a été sauvegardée localement.`,
+        });
+        handleClearText();
+      }
     } catch (error: any) {
        toast({
         variant: 'destructive',

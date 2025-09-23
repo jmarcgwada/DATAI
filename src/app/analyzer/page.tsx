@@ -593,7 +593,7 @@ export default function FileAnalyzerPage() {
                         <Tooltip>
                             <TooltipTrigger asChild>
                                 <Button variant="ghost" size="icon" asChild>
-                                    <Link href={`/assistant?note_content=${encodeURIComponent(message.content)}`}>
+                                    <Link href={`/assistant?message_id=${message.id}&note_content=${encodeURIComponent(message.content)}`}>
                                         <FileEdit className="h-4 w-4" />
                                     </Link>
                                 </Button>
