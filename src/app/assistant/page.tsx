@@ -442,7 +442,7 @@ function AssistantPageContent() {
                         <CardHeader>
                             <CardTitle className="text-lg flex items-center justify-between">
                                 Résumé Concis & Titre
-                                <Button size="icon" variant="ghost" onClick={() => handleCopyToClipboard(analysisResult.title + '\n\n' + analysisResult.conciseSummary, 'summary')} disabled={!analysisResult.conciseSummary || copiedStates.summary}>
+                                <Button size="icon" variant="ghost" onClick={() => handleCopyToClipboard((analysisResult.title || '') + '\n\n' + (analysisResult.conciseSummary || ''), 'summary')} disabled={!analysisResult.conciseSummary || copiedStates.summary}>
                                     {copiedStates.summary ? <Check className="h-4 w-4 text-green-500" /> : <Copy className="h-4 w-4" />}
                                 </Button>
                             </CardTitle>
