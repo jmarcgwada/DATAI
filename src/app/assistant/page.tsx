@@ -19,6 +19,7 @@ import {
   Send,
   Loader2,
   Sparkles,
+  ArrowLeft,
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import {
@@ -241,7 +242,14 @@ export default function AssistantPage() {
 
   return (
     <div className="w-full space-y-6">
-       <p className="text-sm text-muted-foreground">Outils / Assistant IA</p>
+      <div className="flex justify-between items-center">
+        <p className="text-sm text-muted-foreground">Outils / Assistant IA</p>
+         <Button asChild variant="outline">
+            <Link href="/analyzer">
+                <ArrowLeft className="mr-2 h-4 w-4" /> Retour
+            </Link>
+        </Button>
+      </div>
       
       <Tabs defaultValue="transcription">
         <TabsList className="grid w-full grid-cols-2 sm:w-[400px]">
