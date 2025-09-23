@@ -273,12 +273,12 @@ function AssistantPageContent() {
   };
   
    const handleValidateAndReplace = () => {
-    let contentToReplace = '';
+    let contentToReplace: string | undefined = '';
     let toastMessage = '';
 
     switch (activeAnalysisTab) {
       case 'corrected':
-        contentToReplace = analysisResult.correctedText || '';
+        contentToReplace = analysisResult.correctedText;
         toastMessage = 'Transcription remplacée par le texte corrigé.';
         break;
       case 'summary':
@@ -286,7 +286,7 @@ function AssistantPageContent() {
         toastMessage = 'Transcription remplacée par le résumé.';
         break;
       case 'details':
-        contentToReplace = analysisResult.detailedDescription || '';
+        contentToReplace = analysisResult.detailedDescription;
         toastMessage = 'Transcription remplacée par le descriptif détaillé.';
         break;
     }
@@ -302,7 +302,7 @@ function AssistantPageContent() {
         toast({
             variant: 'destructive',
             title: 'Aucun contenu à valider',
-            description: "Le contenu de cet onglet est vide."
+            description: "Le contenu de cet onglet est vide ou en cours de génération."
         })
     }
   };
@@ -431,7 +431,7 @@ function AssistantPageContent() {
                                 ) : analysisResult.correctedText ? (
                                     <p className="text-sm leading-relaxed whitespace-pre-wrap pr-4">{analysisResult.correctedText}</p>
                                 ) : (
-                                     <div className="flex items-center justify-center h-full text-muted-foreground">Erreur lors de la correction.</div>
+                                     <div className="flex items-center justify-center h-full text-muted-foreground">Aucune correction disponible.</div>
                                 )}
                             </ScrollArea>
                         </CardContent>
@@ -442,13 +442,13 @@ function AssistantPageContent() {
                         <CardHeader>
                             <CardTitle className="text-lg flex items-center justify-between">
                                 Résumé Concis & Titre
-                                <Button size="icon" variant="ghost" onClick={() => handleCopyToClipboard((analysisResult.title || '') + '\n\n' + (analysisResult.conciseSummary || ''), 'summary')} disabled={!analysisResult.conciseSummary || copiedStates.summary}>
+                                <Button size="icon" variant="ghost" onClick={() => handleCopyToClipboard(`${analysisResult.title || ''}\n\n${analysisResult.conciseSummary || ''}`, 'summary')} disabled={!analysisResult.conciseSummary || copiedStates.summary}>
                                     {copiedStates.summary ? <Check className="h-4 w-4 text-green-500" /> : <Copy className="h-4 w-4" />}
                                 </Button>
                             </CardTitle>
                         </CardHeader>
                         <CardContent className="space-y-4">
-                           {isAnalyzing('summarize') && !analysisResult.conciseSummary ? (
+                           {isAnalyzing('summarize') ? (
                                 <div className="flex items-center justify-center h-48 text-muted-foreground"> <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Génération du résumé...</div>
                            ) : analysisResult.conciseSummary && analysisResult.title ? (
                             <>
@@ -473,7 +473,7 @@ function AssistantPageContent() {
                         </CardHeader>
                         <CardContent>
                             <ScrollArea className="h-48">
-                               {isAnalyzing('describe') && !analysisResult.detailedDescription ? (
+                               {isAnalyzing('describe') ? (
                                     <div className="flex items-center justify-center h-full text-muted-foreground"> <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Génération de la description...</div>
                                ) : analysisResult.detailedDescription ? (
                                     <div className="text-sm leading-relaxed whitespace-pre-wrap pr-4" dangerouslySetInnerHTML={{ __html: analysisResult.detailedDescription.replace(/\n/g, '<br />') }} />
