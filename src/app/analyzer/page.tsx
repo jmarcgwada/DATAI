@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useCallback } from 'react';
 import { analyzeText } from './actions';
 import type { AnalyzeTextOutput } from '@/ai/flows/analyze-text-file';
 
@@ -105,11 +105,30 @@ export default function FileAnalyzerPage() {
 
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
-  
-  // Load messages from localStorage on initial render
+
+  // Restore scroll position
+  useEffect(() => {
+    const savedScrollPosition = sessionStorage.getItem('analyzer_scroll_position');
+    if (savedScrollPosition) {
+        setTimeout(() => window.scrollTo(0, parseInt(savedScrollPosition, 10)), 100);
+    }
+
+    const handleScroll = () => {
+        sessionStorage.setItem('analyzer_scroll_position', window.scrollY.toString());
+    };
+
+    window.addEventListener('scroll', handleScroll);
+    return () => {
+        window.removeEventListener('scroll', handleScroll);
+    };
+}, []);
+
+
+  // Load state from localStorage on initial render
   useEffect(() => {
     setIsLoading(true);
     try {
+      // Load messages
       const storedMessages = localStorage.getItem('conversation_messages');
       if (storedMessages) {
         const parsedMessages = JSON.parse(storedMessages);
@@ -118,11 +137,23 @@ export default function FileAnalyzerPage() {
           setIsUploadCardOpen(false);
         }
       }
+      
+      // Load filters
+      const storedFilters = localStorage.getItem('analyzer_filters');
+      if (storedFilters) {
+        const { speaker, text, min, max, favorites } = JSON.parse(storedFilters);
+        if (speaker) setSpeakerFilter(speaker);
+        if (text) setTextFilters(text);
+        if (min) setMinMessage(min);
+        if (max) setMaxMessage(max);
+        if (favorites) setShowOnlyFavorites(favorites);
+      }
+
     } catch (error) {
        toast({
           variant: 'destructive',
           title: 'Erreur de chargement local',
-          description: "Impossible de charger les messages depuis le localStorage.",
+          description: "Impossible de charger l'état depuis le localStorage.",
         });
     } finally {
         setIsLoading(false);
@@ -143,6 +174,24 @@ export default function FileAnalyzerPage() {
         });
     }
   }, [messages, isLoading, toast]);
+
+  // Persist filters to localStorage
+  const saveFilters = useCallback(() => {
+    const filtersToSave = {
+        speaker: speakerFilter,
+        text: textFilters,
+        min: minMessage,
+        max: maxMessage,
+        favorites: showOnlyFavorites
+    };
+    localStorage.setItem('analyzer_filters', JSON.stringify(filtersToSave));
+  }, [speakerFilter, textFilters, minMessage, maxMessage, showOnlyFavorites]);
+
+  useEffect(() => {
+      if (!isLoading) {
+        saveFilters();
+      }
+  }, [saveFilters, isLoading]);
 
 
   const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -307,6 +356,13 @@ export default function FileAnalyzerPage() {
   
   const handleClearConversation = async () => {
       setMessages([]);
+      localStorage.removeItem('analyzer_filters'); // Also clear filters
+      sessionStorage.removeItem('analyzer_scroll_position'); // Also clear scroll
+      setSpeakerFilter('all');
+      setTextFilters([{ id: 1, mode: 'contains', value: '' }]);
+      setMinMessage('');
+      setMaxMessage('');
+      setShowOnlyFavorites(false);
       toast({
         title: 'Conversation vidée',
         description: 'Tous les messages ont été supprimés.',
@@ -324,7 +380,7 @@ export default function FileAnalyzerPage() {
     const min = minMessage ? parseInt(minMessage, 10) : -Infinity;
     const max = maxMessage ? parseInt(maxMessage, 10) : Infinity;
     const messageNumber = message.order;
-    const numberMatch = messageNumber >= min && messageNumber <= max;
+    const numberMatch = !isNaN(messageNumber) && messageNumber >= min && messageNumber <= max;
     if(!numberMatch) return false;
 
     return textFilters.every(filter => {
@@ -361,7 +417,7 @@ export default function FileAnalyzerPage() {
               <AlertDialogHeader>
                 <AlertDialogTitle>Êtes-vous absolument sûr ?</AlertDialogTitle>
                 <AlertDialogDescription>
-                  Cette action est irréversible. Tous les messages de la conversation seront définitivement supprimés de votre navigateur.
+                  Cette action est irréversible. Tous les messages et filtres seront définitivement supprimés de votre navigateur.
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
