@@ -47,7 +47,7 @@ export type Message = {
   content: string;
   order: number;
   favorited: boolean;
-  selected?: boolean; // Front-end state
+  checked?: boolean; // For checkbox state
 };
 
 
@@ -102,26 +102,24 @@ export default function FileAnalyzerPage() {
   const [minMessage, setMinMessage] = useState('');
   const [maxMessage, setMaxMessage] = useState('');
   const [showOnlyFavorites, setShowOnlyFavorites] = useState(false);
+  const [selectedMessageId, setSelectedMessageId] = useState<string | null>(null);
 
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Restore scroll position
+  // Restore selected message and scroll to it
   useEffect(() => {
-    const savedScrollPosition = sessionStorage.getItem('analyzer_scroll_position');
-    if (savedScrollPosition) {
-        setTimeout(() => window.scrollTo(0, parseInt(savedScrollPosition, 10)), 100);
+    const lastSelectedId = sessionStorage.getItem('analyzer_last_selected_id');
+    if (lastSelectedId) {
+        setSelectedMessageId(lastSelectedId);
+        setTimeout(() => {
+            const element = document.getElementById(`message-${lastSelectedId}`);
+            if (element) {
+                element.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+        }, 100);
     }
-
-    const handleScroll = () => {
-        sessionStorage.setItem('analyzer_scroll_position', window.scrollY.toString());
-    };
-
-    window.addEventListener('scroll', handleScroll);
-    return () => {
-        window.removeEventListener('scroll', handleScroll);
-    };
-}, []);
+  }, [isLoading]); // Run only after initial loading is complete
 
 
   // Load state from localStorage on initial render
@@ -258,10 +256,15 @@ export default function FileAnalyzerPage() {
     }
   };
 
-  const handleSelectionChange = (id: string) => {
+  const handleRowClick = (id: string) => {
+    setSelectedMessageId(id);
+    sessionStorage.setItem('analyzer_last_selected_id', id);
+  };
+  
+  const handleCheckChange = (id: string) => {
     setMessages(
       messages.map((msg) =>
-        msg.id === id ? { ...msg, selected: !msg.selected } : msg
+        msg.id === id ? { ...msg, checked: !msg.checked } : msg
       )
     );
   };
@@ -276,21 +279,21 @@ export default function FileAnalyzerPage() {
 
   const handleSelectAll = (checked: boolean) => {
     const filteredIds = new Set(filteredMessages.map(m => m.id));
-    setMessages(messages.map((msg) => (filteredIds.has(msg.id) ? { ...msg, selected: checked } : msg)));
+    setMessages(messages.map((msg) => (filteredIds.has(msg.id) ? { ...msg, checked: checked } : msg)));
   };
 
   async function handleAnalysis() {
-    const selectedMessages = messages.filter((msg) => msg.selected);
-    if (selectedMessages.length === 0) {
+    const checkedMessages = messages.filter((msg) => msg.checked);
+    if (checkedMessages.length === 0) {
       toast({
         variant: 'destructive',
-        title: 'Aucun message sélectionné',
-        description: 'Veuillez sélectionner au moins un message à analyser.',
+        title: 'Aucun message coché',
+        description: 'Veuillez cocher au moins un message à analyser.',
       });
       return;
     }
       
-    const textContent = selectedMessages
+    const textContent = checkedMessages
       .map((msg) => `${msg.speaker}:\n${msg.content}`)
       .join('\n\n---\n\n');
       
@@ -302,7 +305,7 @@ export default function FileAnalyzerPage() {
       setResult(analysisResult);
       toast({
         title: "Analyse terminée",
-        description: `L'analyse de ${selectedMessages.length} message(s) est terminée.`,
+        description: `L'analyse de ${checkedMessages.length} message(s) est terminée.`,
       });
     } catch (error: any) {
       toast({
@@ -316,23 +319,23 @@ export default function FileAnalyzerPage() {
   }
 
   const handleCopySelection = () => {
-    const selectedMessages = messages.filter((msg) => msg.selected);
-    if (selectedMessages.length === 0) {
+    const checkedMessages = messages.filter((msg) => msg.checked);
+    if (checkedMessages.length === 0) {
       toast({
         variant: 'destructive',
-        title: 'Aucun message sélectionné',
-        description: 'Veuillez sélectionner au moins un message à copier.',
+        title: 'Aucun message coché',
+        description: 'Veuillez cocher au moins un message à copier.',
       });
       return;
     }
-    const textToCopy = selectedMessages
+    const textToCopy = checkedMessages
       .map((msg) => `${msg.speaker}:\n${msg.content}`)
       .join('\n\n---\n\n');
     
     navigator.clipboard.writeText(textToCopy);
     toast({
       title: 'Copié !',
-      description: `${selectedMessages.length} message(s) copié(s) dans le presse-papiers.`,
+      description: `${checkedMessages.length} message(s) copié(s) dans le presse-papiers.`,
     });
   }
 
@@ -357,12 +360,13 @@ export default function FileAnalyzerPage() {
   const handleClearConversation = async () => {
       setMessages([]);
       localStorage.removeItem('analyzer_filters'); // Also clear filters
-      sessionStorage.removeItem('analyzer_scroll_position'); // Also clear scroll
+      sessionStorage.removeItem('analyzer_last_selected_id'); // Also clear selection
       setSpeakerFilter('all');
       setTextFilters([{ id: 1, mode: 'contains', value: '' }]);
       setMinMessage('');
       setMaxMessage('');
       setShowOnlyFavorites(false);
+      setSelectedMessageId(null);
       toast({
         title: 'Conversation vidée',
         description: 'Tous les messages ont été supprimés.',
@@ -390,8 +394,8 @@ export default function FileAnalyzerPage() {
     });
   });
   
-  const isAllSelected = filteredMessages.length > 0 && filteredMessages.every(m => m.selected);
-  const isSomeSelected = messages.some(m => m.selected);
+  const isAllChecked = filteredMessages.length > 0 && filteredMessages.every(m => m.checked);
+  const isSomeChecked = messages.some(m => m.checked);
 
   if (isLoading) {
     return (
@@ -484,10 +488,10 @@ export default function FileAnalyzerPage() {
                 <div className="flex flex-row items-center justify-between gap-4 flex-wrap">
                     <CardTitle>Détail de la conversation ({filteredMessages.length} / {messages.length})</CardTitle>
                     <div className="flex gap-2 ml-auto">
-                        <Button onClick={handleCopySelection} disabled={!isSomeSelected} variant="secondary">
+                        <Button onClick={handleCopySelection} disabled={!isSomeChecked} variant="secondary">
                            <Copy className="mr-2 h-4 w-4" /> Copier la sélection
                         </Button>
-                        <Button onClick={handleAnalysis} disabled={pending || !isSomeSelected} size="lg">
+                        <Button onClick={handleAnalysis} disabled={pending || !isSomeChecked} size="lg">
                             {pending ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : "Analyser la sélection"}
                         </Button>
                     </div>
@@ -558,7 +562,7 @@ export default function FileAnalyzerPage() {
               <TooltipProvider>
                 <div className="flex items-center px-4 py-2 border-b font-medium text-muted-foreground text-sm">
                     <Checkbox
-                        checked={isAllSelected}
+                        checked={isAllChecked}
                         onCheckedChange={(checked) => handleSelectAll(Boolean(checked))}
                         aria-label="Select all rows"
                         className="mr-4"
@@ -571,20 +575,21 @@ export default function FileAnalyzerPage() {
                 <div className="space-y-2 py-2">
                   {filteredMessages.map((message) => (
                     <div 
+                        id={`message-${message.id}`}
                         key={message.id}
-                        onClick={() => handleSelectionChange(message.id)}
-                        data-state={message.selected ? 'selected' : 'unselected'} 
+                        onClick={() => handleRowClick(message.id)}
+                        data-state={selectedMessageId === message.id ? 'selected' : 'unselected'} 
                         className={cn(
                             "flex items-start gap-4 px-4 py-3 rounded-lg cursor-pointer",
                             message.speaker === 'Jean Marc' && 'bg-blue-300/50',
                             message.speaker === 'Gemini' && 'bg-purple-300/50',
-                            "data-[state=selected]:bg-primary/30"
+                            "data-[state=selected]:ring-2 data-[state=selected]:ring-primary data-[state=selected]:ring-offset-2"
                         )}
                     >
                       <div className="flex items-start" onClick={(e) => e.stopPropagation()}>
                         <Checkbox
-                            checked={!!message.selected}
-                            onCheckedChange={() => handleSelectionChange(message.id)}
+                            checked={!!message.checked}
+                            onCheckedChange={() => handleCheckChange(message.id)}
                             aria-label="Select row"
                             className="mt-1"
                         />
@@ -650,5 +655,7 @@ export default function FileAnalyzerPage() {
     </div>
   );
 }
+
+    
 
     
