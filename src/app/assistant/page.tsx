@@ -410,7 +410,7 @@ function AssistantPageContent() {
           <DialogHeader>
             <DialogTitle>Analyse par l'IA</DialogTitle>
             <DialogDescription>
-              L'IA corrige votre texte puis, à votre demande, peut en générer un résumé ou une description détaillée.
+              L'IA corrige votre texte puis, à votre demande, peut en générer un titre, un résumé ou une description détaillée.
             </DialogDescription>
           </DialogHeader>
           <div className="py-4">

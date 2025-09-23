@@ -37,13 +37,13 @@ const prompt = ai.definePrompt({
   input: { schema: AnalyzeNoteInputSchema },
   output: { schema: AnalyzeNoteOutputSchema },
   prompt: `You are an expert assistant. Your task is to analyze the following note content based on the requested tasks.
-The text to analyze is:
----
-{{{noteContent}}}
----
 
 {{#if (contains tasks "correct")}}
 You must correct any spelling or grammar mistakes in the original text and provide the fully corrected version in the 'correctedText' field.
+The text to correct is:
+---
+{{{noteContent}}}
+---
 {{/if}}
 
 {{#if (contains tasks "title")}}
@@ -77,14 +77,6 @@ Fill the 'detailedDescription' field.
 `,
 });
 
-// Helper function for handlebars must be registered inside the flow
-const contains = function (array: any[] | undefined, value: any, options: any) {
-  if (array && array.includes(value)) {
-    return options.fn(this);
-  }
-};
-
-
 const analyzeNoteFlow = ai.defineFlow(
   {
     name: 'analyzeNoteFlow',
@@ -92,7 +84,12 @@ const analyzeNoteFlow = ai.defineFlow(
     outputSchema: z.record(z.any()),
   },
   async (input) => {
-    // Register the helper function for handlebars before calling the prompt
+    // Helper function for handlebars must be registered inside the flow
+    const contains = function (array: any[] | undefined, value: any, options: any) {
+        if (array && array.includes(value)) {
+            return options.fn(this);
+        }
+    };
     ai.handlebars.registerHelper('contains', contains);
 
     const { output } = await prompt(input);
