@@ -190,10 +190,12 @@ function AssistantPageContent() {
     
     setAnalyzingTasks(prev => [...new Set([...prev, ...tasksToRun])]);
     try {
+      const baseTextForAnalysis = analysisResult?.correctedText || transcription;
+
       const result = await analyzeNote({
         noteContent: transcription,
         tasks: tasksToRun,
-        baseText: analysisResult?.correctedText || transcription,
+        baseText: baseTextForAnalysis,
       });
 
       if (result) {
@@ -220,15 +222,20 @@ function AssistantPageContent() {
       });
       return;
     }
+    // Reset results and set the initial state for the modal
     setAnalysisResult({});
-    setIsAnalysisModalOpen(true);
+    setAnalyzingTasks([]);
+    setCopiedStates({ title: false, corrected: false, summary: false, details: false });
     setActiveAnalysisTab('corrected');
+    setIsAnalysisModalOpen(true);
+    
+    // Only run the 'correct' task on open
     runAnalysis(['correct']);
   };
   
   const handleTabChange = (tab: string) => {
     setActiveAnalysisTab(tab);
-    // Secure check for properties before running analysis
+    // If the data for the tab isn't there and isn't already being fetched, fetch it.
     if (tab === 'title' && !analysisResult.title && !analyzingTasks.includes('title')) {
         runAnalysis(['title']);
     } else if (tab === 'summary' && !analysisResult.conciseSummary && !analyzingTasks.includes('summarize')) {
@@ -436,9 +443,9 @@ function AssistantPageContent() {
                         </CardHeader>
                         <CardContent>
                             <ScrollArea className="h-48">
-                                {isAnalyzing('correct') && !analysisResult.correctedText ? (
+                                {isAnalyzing('correct') ? (
                                     <div className="flex items-center justify-center h-full text-muted-foreground"> <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Correction en cours...</div>
-                                ) : analysisResult.correctedText ? (
+                                ) : analysisResult?.correctedText ? (
                                     <p className="text-sm leading-relaxed whitespace-pre-wrap pr-4">{analysisResult.correctedText}</p>
                                 ) : (
                                      <div className="flex items-center justify-center h-full text-muted-foreground">Aucune correction disponible.</div>
@@ -538,3 +545,5 @@ export default function AssistantPage() {
         </Suspense>
     );
 }
+
+    
