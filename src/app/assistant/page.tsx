@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useRef, Suspense } from 'react';
+import { useState, useEffect, useRef, Suspense, useCallback } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Button } from '@/components/ui/button';
@@ -32,7 +32,7 @@ import {
   DialogFooter,
   DialogClose,
 } from '@/components/ui/dialog';
-import type { AnalyzeNoteOutput } from '@/ai/flows/analyze-note';
+import type { AnalyzeNoteOutput, AnalyzeNoteTask } from '@/ai/flows/analyze-note';
 import { analyzeNote } from './actions';
 import { ScrollArea } from '@/components/ui/scroll-area';
 
@@ -60,7 +60,7 @@ function AssistantPageContent() {
   const [isAnalysisModalOpen, setIsAnalysisModalOpen] = useState(false);
   const [analysisResult, setAnalysisResult] = useState<Partial<AnalyzeNoteOutput>>({});
   const [activeAnalysisTab, setActiveAnalysisTab] = useState('corrected');
-  const [analyzingTasks, setAnalyzingTasks] = useState<string[]>([]);
+  const [analyzingTasks, setAnalyzingTasks] = useState<AnalyzeNoteTask[]>([]);
 
 
   const recognitionRef = useRef<any>(null);
@@ -178,24 +178,32 @@ function AssistantPageContent() {
       toast({ title: 'Effacé', description: 'Le contenu a été effacé.' });
   }
 
-  const runAnalysis = async (text: string) => {
-    if (analyzingTasks.length > 0) return;
-
-    setAnalyzingTasks(['correct', 'summarize', 'describe']);
+  const runAnalysis = useCallback(async (tasksToRun: AnalyzeNoteTask[]) => {
+    if (tasksToRun.length === 0) return;
+    
+    setAnalyzingTasks(prev => [...prev, ...tasksToRun]);
     try {
-        const result = await analyzeNote(text);
-        setAnalysisResult(result);
+      const result = await analyzeNote({
+        noteContent: transcription,
+        tasks: tasksToRun,
+        // Send corrected text if available for better results
+        baseText: tasksToRun.includes('correct') ? transcription : analysisResult.correctedText,
+      });
+
+      setAnalysisResult(prev => ({ ...prev, ...result }));
+
     } catch (error: any) {
         toast({
             variant: 'destructive',
             title: 'Erreur d\'analyse',
             description: error.message || 'Une erreur est survenue.',
         });
-        setIsAnalysisModalOpen(false);
+        // Optionally close modal on error or handle it differently
+        // setIsAnalysisModalOpen(false);
     } finally {
-        setAnalyzingTasks([]);
+        setAnalyzingTasks(prev => prev.filter(t => !tasksToRun.includes(t)));
     }
-  };
+  }, [transcription, analysisResult.correctedText, toast]);
   
   const openAnalysisModal = async () => {
     if (!transcription.trim()) {
@@ -208,13 +216,19 @@ function AssistantPageContent() {
     }
     setAnalysisResult({});
     setIsAnalysisModalOpen(true);
-    runAnalysis(transcription);
+    setActiveAnalysisTab('corrected');
+    runAnalysis(['correct']);
   };
   
   const handleTabChange = (tab: string) => {
     setActiveAnalysisTab(tab);
+    if (tab === 'summary' && !analysisResult.conciseSummary && !analyzingTasks.includes('summarize')) {
+        runAnalysis(['summarize']);
+    } else if (tab === 'details' && !analysisResult.detailedDescription && !analyzingTasks.includes('describe')) {
+        runAnalysis(['describe']);
+    }
   };
-
+  
   const handleSaveNote = async () => {
     if (!transcription.trim()) {
       toast({
@@ -224,7 +238,8 @@ function AssistantPageContent() {
       });
       return;
     }
-    setAnalyzingTasks(prev => [...prev, 'save']);
+    let currentSavingTasks: AnalyzeNoteTask[] = ['save'];
+    setAnalyzingTasks(prev => [...prev, ...currentSavingTasks]);
     try {
       const existingNotesRaw = localStorage.getItem('saved_notes');
       const existingNotes = existingNotesRaw ? JSON.parse(existingNotesRaw) : [];
@@ -260,7 +275,7 @@ function AssistantPageContent() {
     });
   }
   
-  const isAnalyzing = (task: string) => analyzingTasks.includes(task);
+  const isAnalyzing = (task: AnalyzeNoteTask) => analyzingTasks.includes(task);
 
   return (
     <div className="w-full space-y-6">
@@ -350,7 +365,7 @@ function AssistantPageContent() {
           <DialogHeader>
             <DialogTitle>Analyse par l'IA</DialogTitle>
             <DialogDescription>
-             L'IA corrige votre texte puis, à votre demande, peut en générer un résumé ou une description détaillée.
+              L'IA corrige votre texte puis, à votre demande, peut en générer un résumé ou une description détaillée.
             </DialogDescription>
           </DialogHeader>
           <div className="py-4">
@@ -365,17 +380,19 @@ function AssistantPageContent() {
                         <CardHeader>
                             <CardTitle className="text-lg flex items-center justify-between">
                                 Texte Corrigé
-                                <Button size="icon" variant="ghost" onClick={() => handleCopyToClipboard(analysisResult.correctedText, 'Texte corrigé copié !')}>
+                                <Button size="icon" variant="ghost" onClick={() => handleCopyToClipboard(analysisResult.correctedText, 'Texte corrigé copié !')} disabled={!analysisResult.correctedText}>
                                     <Copy className="h-4 w-4" />
                                 </Button>
                             </CardTitle>
                         </CardHeader>
                         <CardContent>
                             <ScrollArea className="h-48">
-                                {isAnalyzing('correct') || !analysisResult.correctedText ? (
+                                {isAnalyzing('correct') && !analysisResult.correctedText ? (
                                     <div className="flex items-center justify-center h-full text-muted-foreground"> <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Correction en cours...</div>
-                                ) : (
+                                ) : analysisResult.correctedText ? (
                                     <p className="text-sm leading-relaxed whitespace-pre-wrap pr-4">{analysisResult.correctedText}</p>
+                                ) : (
+                                     <div className="flex items-center justify-center h-full text-muted-foreground">Erreur lors de la correction.</div>
                                 )}
                             </ScrollArea>
                         </CardContent>
@@ -386,19 +403,21 @@ function AssistantPageContent() {
                         <CardHeader>
                             <CardTitle className="text-lg flex items-center justify-between">
                                 Résumé Concis & Titre
-                                <Button size="icon" variant="ghost" onClick={() => handleCopyToClipboard(analysisResult.title + '\n\n' + analysisResult.conciseSummary, 'Résumé et titre copiés !')}>
+                                <Button size="icon" variant="ghost" onClick={() => handleCopyToClipboard(analysisResult.title + '\n\n' + analysisResult.conciseSummary, 'Résumé et titre copiés !')} disabled={!analysisResult.conciseSummary}>
                                     <Copy className="h-4 w-4" />
                                 </Button>
                             </CardTitle>
                         </CardHeader>
                         <CardContent className="space-y-4">
-                           {isAnalyzing('summarize') || !analysisResult.conciseSummary ? (
-                                <div className="flex items-center justify-center h-full text-muted-foreground"> <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Génération du résumé...</div>
-                           ) : (
+                           {isAnalyzing('summarize') ? (
+                                <div className="flex items-center justify-center h-48 text-muted-foreground"> <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Génération du résumé...</div>
+                           ) : analysisResult.conciseSummary ? (
                             <>
                                 <p className="font-semibold text-base">{analysisResult.title}</p>
                                 <p className="text-sm leading-relaxed">{analysisResult.conciseSummary}</p>
                             </>
+                           ) : (
+                              <div className="flex items-center justify-center h-48 text-muted-foreground">Cliquez sur l'onglet pour générer le résumé.</div>
                            )}
                         </CardContent>
                     </Card>
@@ -408,19 +427,19 @@ function AssistantPageContent() {
                         <CardHeader>
                             <CardTitle className="text-lg flex items-center justify-between">
                                 Descriptif Détaillé
-                                <Button size="icon" variant="ghost" onClick={() => handleCopyToClipboard(analysisResult.detailedDescription, 'Description détaillée copiée !')}>
+                                <Button size="icon" variant="ghost" onClick={() => handleCopyToClipboard(analysisResult.detailedDescription, 'Description détaillée copiée !')} disabled={!analysisResult.detailedDescription}>
                                     <Copy className="h-4 w-4" />
                                 </Button>
                             </CardTitle>
                         </CardHeader>
                         <CardContent>
                             <ScrollArea className="h-48">
-                               {isAnalyzing('describe') || !analysisResult.detailedDescription ? (
+                               {isAnalyzing('describe') ? (
                                     <div className="flex items-center justify-center h-full text-muted-foreground"> <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Génération de la description...</div>
-                               ) : (
-                                analysisResult.detailedDescription && (
+                               ) : analysisResult.detailedDescription ? (
                                     <div className="text-sm leading-relaxed whitespace-pre-wrap pr-4" dangerouslySetInnerHTML={{ __html: analysisResult.detailedDescription.replace(/\n/g, '<br />') }} />
-                                )
+                               ) : (
+                                  <div className="flex items-center justify-center h-full text-muted-foreground">Cliquez sur l'onglet pour générer le descriptif.</div>
                                )}
                             </ScrollArea>
                         </CardContent>

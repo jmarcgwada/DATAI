@@ -4,12 +4,12 @@ import { analyzeNote as analyzeNoteFlow } from '@/ai/flows/analyze-note';
 import type { AnalyzeNoteInput, AnalyzeNoteOutput } from '@/ai/flows/analyze-note';
 
 
-export async function analyzeNote(noteContent: string): Promise<AnalyzeNoteOutput> {
-  if (!noteContent || noteContent.trim().length === 0) {
+export async function analyzeNote(input: AnalyzeNoteInput): Promise<Partial<AnalyzeNoteOutput>> {
+  if (!input.noteContent || input.noteContent.trim().length === 0) {
     throw new Error("Note content cannot be empty.");
   }
   try {
-    const result = await analyzeNoteFlow({ noteContent });
+    const result = await analyzeNoteFlow(input);
     return result;
   } catch (e: any) {
     console.error(e);
