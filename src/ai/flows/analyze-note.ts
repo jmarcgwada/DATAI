@@ -10,11 +10,11 @@
 import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
 
-export type AnalyzeNoteTask = 'correct' | 'summarize' | 'describe' | 'save';
+export type AnalyzeNoteTask = 'title' | 'correct' | 'summarize' | 'describe' | 'save';
 
 const AnalyzeNoteInputSchema = z.object({
   noteContent: z.string().describe('The text content of the note to analyze.'),
-  tasks: z.array(z.string()).describe("A list of tasks to perform: 'correct', 'summarize', 'describe'"),
+  tasks: z.array(z.string()).describe("A list of tasks to perform: 'title', 'correct', 'summarize', 'describe'"),
   baseText: z.string().optional().describe('The base text to use for summarization/description, usually the corrected text.'),
 });
 export type AnalyzeNoteInput = z.infer<typeof AnalyzeNoteInputSchema>;
@@ -46,14 +46,23 @@ The text to analyze is:
 You must correct any spelling or grammar mistakes in the original text and provide the fully corrected version in the 'correctedText' field.
 {{/if}}
 
-{{#if (contains tasks "summarize")}}
-You must generate a relevant and concise title for the note and provide a brief summary (1-2 sentences).
-Use the corrected text if provided as a base for better accuracy.
+{{#if (contains tasks "title")}}
+You must generate a relevant and concise title for the note.
 Base text for analysis:
 ---
 {{{baseText}}}
 ---
-Fill the 'title' and 'conciseSummary' fields.
+Fill the 'title' field.
+{{/if}}
+
+
+{{#if (contains tasks "summarize")}}
+You must generate a brief summary (1-2 sentences).
+Base text for analysis:
+---
+{{{baseText}}}
+---
+Fill the 'conciseSummary' field.
 {{/if}}
 
 {{#if (contains tasks "describe")}}
