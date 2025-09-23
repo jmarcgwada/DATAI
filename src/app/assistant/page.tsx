@@ -21,6 +21,8 @@ import {
   Loader2,
   Sparkles,
   ArrowLeft,
+  Check,
+  CheckCircle,
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import {
@@ -30,7 +32,6 @@ import {
   DialogTitle,
   DialogDescription,
   DialogFooter,
-  DialogClose,
 } from '@/components/ui/dialog';
 import type { AnalyzeNoteOutput, AnalyzeNoteTask } from '@/ai/flows/analyze-note';
 import { analyzeNote } from './actions';
@@ -61,6 +62,7 @@ function AssistantPageContent() {
   const [analysisResult, setAnalysisResult] = useState<Partial<AnalyzeNoteOutput>>({});
   const [activeAnalysisTab, setActiveAnalysisTab] = useState('corrected');
   const [analyzingTasks, setAnalyzingTasks] = useState<AnalyzeNoteTask[]>([]);
+  const [copiedStates, setCopiedStates] = useState({ corrected: false, summary: false, details: false });
 
 
   const recognitionRef = useRef<any>(null);
@@ -153,7 +155,7 @@ function AssistantPageContent() {
     }
   };
   
-  const handleCopyToClipboard = (textToCopy: string | undefined, successMessage: string) => {
+  const handleCopyToClipboard = (textToCopy: string | undefined, type: 'corrected' | 'summary' | 'details') => {
     if (!textToCopy) {
          toast({
             variant: 'destructive',
@@ -163,11 +165,16 @@ function AssistantPageContent() {
         return;
     }
     navigator.clipboard.writeText(textToCopy);
-    toast({ title: 'Copié !', description: successMessage });
+    setCopiedStates(prev => ({ ...prev, [type]: true }));
+    setTimeout(() => setCopiedStates(prev => ({ ...prev, [type]: false })), 2000);
   }
 
   const handleMainCopy = () => {
-    handleCopyToClipboard(transcription, 'La transcription a été copiée dans le presse-papiers.');
+    if (!transcription) {
+        toast({ variant: 'destructive', title: 'Rien à copier' });
+        return;
+    }
+    navigator.clipboard.writeText(transcription);
     setHasCopied(true);
     setTimeout(() => setHasCopied(false), 2000);
   }
@@ -179,14 +186,13 @@ function AssistantPageContent() {
   }
 
   const runAnalysis = useCallback(async (tasksToRun: AnalyzeNoteTask[]) => {
-    if (tasksToRun.length === 0) return;
+    if (tasksToRun.length === 0 || !transcription.trim()) return;
     
-    setAnalyzingTasks(prev => [...prev, ...tasksToRun]);
+    setAnalyzingTasks(prev => [...new Set([...prev, ...tasksToRun])]);
     try {
       const result = await analyzeNote({
         noteContent: transcription,
         tasks: tasksToRun,
-        // Send corrected text if available for better results
         baseText: tasksToRun.includes('correct') ? transcription : analysisResult.correctedText,
       });
 
@@ -198,8 +204,6 @@ function AssistantPageContent() {
             title: 'Erreur d\'analyse',
             description: error.message || 'Une erreur est survenue.',
         });
-        // Optionally close modal on error or handle it differently
-        // setIsAnalysisModalOpen(false);
     } finally {
         setAnalyzingTasks(prev => prev.filter(t => !tasksToRun.includes(t)));
     }
@@ -268,6 +272,41 @@ function AssistantPageContent() {
     }
   };
   
+   const handleValidateAndReplace = () => {
+    let contentToReplace = '';
+    let toastMessage = '';
+
+    switch (activeAnalysisTab) {
+      case 'corrected':
+        contentToReplace = analysisResult.correctedText || '';
+        toastMessage = 'Transcription remplacée par le texte corrigé.';
+        break;
+      case 'summary':
+        contentToReplace = `${analysisResult.title || 'Titre'}\n\n${analysisResult.conciseSummary || ''}`;
+        toastMessage = 'Transcription remplacée par le résumé.';
+        break;
+      case 'details':
+        contentToReplace = analysisResult.detailedDescription || '';
+        toastMessage = 'Transcription remplacée par le descriptif détaillé.';
+        break;
+    }
+
+    if (contentToReplace) {
+      setTranscription(contentToReplace);
+      setIsAnalysisModalOpen(false);
+      toast({
+        title: 'Validation réussie',
+        description: toastMessage,
+      });
+    } else {
+        toast({
+            variant: 'destructive',
+            title: 'Aucun contenu à valider',
+            description: "Le contenu de cet onglet est vide."
+        })
+    }
+  };
+  
   const handleManageNotes = () => {
     toast({
       title: 'Bientôt disponible !',
@@ -280,10 +319,10 @@ function AssistantPageContent() {
   return (
     <div className="w-full space-y-6">
       <div className="flex justify-between items-center">
-        <p className="text-sm text-muted-foreground">Outils / Assistant IA</p>
+        <h1 className="text-2xl font-bold">Assistant IA</h1>
          <Button asChild variant="outline">
             <Link href="/analyzer">
-                <ArrowLeft className="mr-2 h-4 w-4" /> Retour
+                <ArrowLeft className="mr-2 h-4 w-4" /> Retour à l'analyseur
             </Link>
         </Button>
       </div>
@@ -380,8 +419,8 @@ function AssistantPageContent() {
                         <CardHeader>
                             <CardTitle className="text-lg flex items-center justify-between">
                                 Texte Corrigé
-                                <Button size="icon" variant="ghost" onClick={() => handleCopyToClipboard(analysisResult.correctedText, 'Texte corrigé copié !')} disabled={!analysisResult.correctedText}>
-                                    <Copy className="h-4 w-4" />
+                                <Button size="icon" variant="ghost" onClick={() => handleCopyToClipboard(analysisResult.correctedText, 'corrected')} disabled={!analysisResult.correctedText || copiedStates.corrected}>
+                                    {copiedStates.corrected ? <Check className="h-4 w-4 text-green-500" /> : <Copy className="h-4 w-4" />}
                                 </Button>
                             </CardTitle>
                         </CardHeader>
@@ -403,13 +442,13 @@ function AssistantPageContent() {
                         <CardHeader>
                             <CardTitle className="text-lg flex items-center justify-between">
                                 Résumé Concis & Titre
-                                <Button size="icon" variant="ghost" onClick={() => handleCopyToClipboard(analysisResult.title + '\n\n' + analysisResult.conciseSummary, 'Résumé et titre copiés !')} disabled={!analysisResult.conciseSummary}>
-                                    <Copy className="h-4 w-4" />
+                                <Button size="icon" variant="ghost" onClick={() => handleCopyToClipboard(analysisResult.title + '\n\n' + analysisResult.conciseSummary, 'summary')} disabled={!analysisResult.conciseSummary || copiedStates.summary}>
+                                    {copiedStates.summary ? <Check className="h-4 w-4 text-green-500" /> : <Copy className="h-4 w-4" />}
                                 </Button>
                             </CardTitle>
                         </CardHeader>
                         <CardContent className="space-y-4">
-                           {isAnalyzing('summarize') ? (
+                           {isAnalyzing('summarize') && !analysisResult.conciseSummary ? (
                                 <div className="flex items-center justify-center h-48 text-muted-foreground"> <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Génération du résumé...</div>
                            ) : analysisResult.conciseSummary ? (
                             <>
@@ -427,14 +466,14 @@ function AssistantPageContent() {
                         <CardHeader>
                             <CardTitle className="text-lg flex items-center justify-between">
                                 Descriptif Détaillé
-                                <Button size="icon" variant="ghost" onClick={() => handleCopyToClipboard(analysisResult.detailedDescription, 'Description détaillée copiée !')} disabled={!analysisResult.detailedDescription}>
-                                    <Copy className="h-4 w-4" />
+                                <Button size="icon" variant="ghost" onClick={() => handleCopyToClipboard(analysisResult.detailedDescription, 'details')} disabled={!analysisResult.detailedDescription || copiedStates.details}>
+                                    {copiedStates.details ? <Check className="h-4 w-4 text-green-500" /> : <Copy className="h-4 w-4" />}
                                 </Button>
                             </CardTitle>
                         </CardHeader>
                         <CardContent>
                             <ScrollArea className="h-48">
-                               {isAnalyzing('describe') ? (
+                               {isAnalyzing('describe') && !analysisResult.detailedDescription ? (
                                     <div className="flex items-center justify-center h-full text-muted-foreground"> <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Génération de la description...</div>
                                ) : analysisResult.detailedDescription ? (
                                     <div className="text-sm leading-relaxed whitespace-pre-wrap pr-4" dangerouslySetInnerHTML={{ __html: analysisResult.detailedDescription.replace(/\n/g, '<br />') }} />
@@ -447,10 +486,12 @@ function AssistantPageContent() {
                 </TabsContent>
               </Tabs>
           </div>
-          <DialogFooter>
-            <DialogClose asChild>
-              <Button type="button" variant="secondary">Fermer</Button>
-            </DialogClose>
+          <DialogFooter className="gap-2 sm:justify-end">
+            <Button type="button" variant="secondary" onClick={() => setIsAnalysisModalOpen(false)}>Fermer</Button>
+            <Button type="button" onClick={handleValidateAndReplace}>
+                <CheckCircle className="mr-2 h-4 w-4" />
+                Valider et remplacer
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
