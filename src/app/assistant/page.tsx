@@ -38,6 +38,7 @@ import type { AnalyzeNoteOutput, AnalyzeNoteTask } from '@/ai/flows/analyze-note
 import { analyzeNote } from './actions';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import type { Message } from '@/app/analyzer/page';
+import { NotesManager } from './notes-manager';
 
 
 // Déclaration pour l'API SpeechRecognition qui peut ne pas être dans les types standard
@@ -74,6 +75,7 @@ function AssistantPageContent() {
   const [copiedStates, setCopiedStates] = useState({ title: false, corrected: false, summary: false, details: false });
 
   const [selectionMenu, setSelectionMenu] = useState<SelectionMenu>({ visible: false });
+  const [isNotesManagerOpen, setIsNotesManagerOpen] = useState(false);
 
 
   const recognitionRef = useRef<any>(null);
@@ -423,12 +425,15 @@ function AssistantPageContent() {
     }
   };
   
-  const handleManageNotes = () => {
+  const handleLoadNoteContent = (content: string) => {
+    setTranscription(content);
+    setIsNotesManagerOpen(false);
     toast({
-      title: 'Bientôt disponible !',
-      description: 'La gestion des notes sera implémentée prochainement.',
+      title: 'Note chargée',
+      description: 'Le contenu de la note a été chargé dans la zone de transcription.',
     });
-  }
+  };
+
   
   const isAnalyzing = (task: AnalyzeNoteTask) => analyzingTasks.includes(task);
 
@@ -471,7 +476,7 @@ function AssistantPageContent() {
                     <Scissors className="mr-2 h-4 w-4" />
                     Couper
                   </Button>
-                  <Button variant="outline" onClick={handleManageNotes}><Book className="mr-2 h-4 w-4" />Gérer les notes</Button>
+                  <Button variant="outline" onClick={() => setIsNotesManagerOpen(true)}><Book className="mr-2 h-4 w-4" />Gérer les notes</Button>
                   <Button variant="secondary" onClick={handleSaveNote} disabled={isAnalyzing('save') || !transcription.trim()}>
                     {isAnalyzing('save') ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
                     Enregistrer
@@ -481,7 +486,10 @@ function AssistantPageContent() {
               </div>
                <div className="relative">
                 {selectionMenu.visible && (
-                    <div className="selection-menu absolute -top-12 left-1/2">
+                    <div
+                        className="selection-menu absolute z-10 flex -translate-x-1/2 items-center gap-1 rounded-md border bg-card p-1 shadow-md"
+                        style={{ top: '-3rem', left: '50%' }}
+                    >
                         <Button variant="ghost" size="sm" onClick={handleMainCopy}><Copy className="mr-2 h-4 w-4" />Copier</Button>
                         <Button variant="ghost" size="sm" onClick={handleCutText}><Scissors className="mr-2 h-4 w-4" />Couper</Button>
                     </div>
@@ -650,6 +658,21 @@ function AssistantPageContent() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <Dialog open={isNotesManagerOpen} onOpenChange={setIsNotesManagerOpen}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Gérer les notes sauvegardées</DialogTitle>
+            <DialogDescription>
+              Chargez une note existante pour la modifier ou supprimez celles dont vous n'avez plus besoin.
+            </DialogDescription>
+          </DialogHeader>
+          <NotesManager 
+            onLoadNote={handleLoadNoteContent} 
+            onClose={() => setIsNotesManagerOpen(false)}
+          />
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
@@ -661,5 +684,3 @@ export default function AssistantPage() {
         </Suspense>
     );
 }
-
-    
