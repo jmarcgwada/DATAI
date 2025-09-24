@@ -626,17 +626,17 @@ export default function FileAnalyzerPage() {
                             "data-[state=selected]:ring-2 data-[state=selected]:ring-primary data-[state=selected]:ring-offset-2"
                         )}
                     >
-                      <div className="flex items-start" onClick={(e) => e.stopPropagation()}>
+                      <div className="flex items-start pt-1" onClick={(e) => e.stopPropagation()}>
                         <Checkbox
                             checked={!!message.checked}
                             onCheckedChange={() => handleCheckChange(message.id)}
                             aria-label="Select row"
-                            className="mt-1"
+                            
                         />
                       </div>
                       <div className="w-[50px] shrink-0 font-mono text-xs text-muted-foreground pt-1.5">{message.order}</div>
-                      <div className="w-[150px] shrink-0 font-medium">{message.speaker}</div>
-                      <div className="flex-1 whitespace-pre-wrap">{message.content}</div>
+                      <div className="w-[150px] shrink-0 font-medium pt-1">{message.speaker}</div>
+                      <div className="flex-1 whitespace-pre-wrap pt-1">{message.content}</div>
                       <div className="w-[120px] text-right shrink-0 flex items-center justify-end" onClick={(e) => e.stopPropagation()}>
                         <Tooltip>
                             <TooltipTrigger asChild>
