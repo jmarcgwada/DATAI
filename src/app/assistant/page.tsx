@@ -76,6 +76,19 @@ function AssistantPageContent() {
         setTranscription(decodeURIComponent(noteContentFromQuery));
     }
   }, [noteContentFromQuery]);
+  
+  // Load and save live transcription preference
+  useEffect(() => {
+    const savedPreference = localStorage.getItem('assistant_live_transcription_enabled');
+    if (savedPreference !== null) {
+      setIsLiveTranscription(JSON.parse(savedPreference));
+    }
+  }, []);
+
+  useEffect(() => {
+    localStorage.setItem('assistant_live_transcription_enabled', JSON.stringify(isLiveTranscription));
+  }, [isLiveTranscription]);
+
 
   useEffect(() => {
     if (typeof window !== 'undefined') {

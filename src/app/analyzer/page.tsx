@@ -498,7 +498,7 @@ export default function FileAnalyzerPage() {
     });
   });
   
-  const isAllChecked = filteredMessages.length > 0 && filteredMessages.every(m => m.checked);
+  const isAllFilteredChecked = filteredMessages.length > 0 && filteredMessages.every(m => m.checked);
   const isSomeChecked = messages.some(m => m.checked);
 
   if (isLoading) {
@@ -666,7 +666,7 @@ export default function FileAnalyzerPage() {
               <TooltipProvider>
                 <div className="flex items-center px-4 py-2 border-b font-medium text-muted-foreground text-sm">
                     <Checkbox
-                        checked={isAllChecked}
+                        checked={isAllFilteredChecked}
                         onCheckedChange={(checked) => handleSelectAll(Boolean(checked))}
                         aria-label="Select all rows"
                         className="mr-4"
