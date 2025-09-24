@@ -8,6 +8,10 @@ export async function analyzeNote(input: AnalyzeNoteInput): Promise<Partial<Anal
   if (!input.noteContent || input.noteContent.trim().length === 0) {
     throw new Error("Note content cannot be empty.");
   }
+  if (!input.tasks || input.tasks.length === 0) {
+    throw new Error("At least one task must be specified.");
+  }
+  
   try {
     const result = await analyzeNoteFlow(input);
     return result;

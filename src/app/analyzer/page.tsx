@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { analyzeText } from './actions';
+import { analyzeNote } from '@/app/assistant/actions';
 import type { AnalyzeTextOutput } from '@/ai/flows/analyze-text-file';
 
 import { Button } from '@/components/ui/button';
@@ -116,6 +117,7 @@ export default function FileAnalyzerPage() {
   const [showScrollTop, setShowScrollTop] = useState(false);
   const [isResultModalOpen, setIsResultModalOpen] = useState(false);
   const [hasCopiedResult, setHasCopiedResult] = useState(false);
+  const [generatingTitleId, setGeneratingTitleId] = useState<string | null>(null);
 
 
   const { toast } = useToast();
@@ -301,6 +303,39 @@ export default function FileAnalyzerPage() {
         msg.id === id ? { ...msg, favorited: !msg.favorited } : msg
       )
     );
+  };
+  
+  const handleGenerateTitle = async (messageId: string, content: string) => {
+    setGeneratingTitleId(messageId);
+    try {
+      const result = await analyzeNote({
+        noteContent: content,
+        tasks: ['title'],
+        baseText: content,
+      });
+
+      if (result.title) {
+        setMessages(prev =>
+          prev.map(msg =>
+            msg.id === messageId ? { ...msg, title: result.title } : msg
+          )
+        );
+        toast({
+          title: 'Titre généré !',
+          description: `Le titre a été ajouté au message.`,
+        });
+      } else {
+        throw new Error('Le titre généré est vide.');
+      }
+    } catch (error: any) {
+      toast({
+        variant: 'destructive',
+        title: 'Erreur de génération',
+        description: error.message || "Impossible de générer le titre pour ce message.",
+      });
+    } finally {
+      setGeneratingTitleId(null);
+    }
   };
 
   const handleSelectAll = (checked: boolean) => {
@@ -638,16 +673,23 @@ export default function FileAnalyzerPage() {
                       <div className="w-[50px] shrink-0 font-mono text-xs text-muted-foreground pt-1.5">{message.order}</div>
                       <div className="w-[150px] shrink-0 font-medium pt-1">{message.speaker}</div>
                       <div className="flex-1 pt-1">
-                        {message.title && <h4 className="font-semibold text-base mb-2">{message.title}</h4>}
+                        {message.title && <h4 className="font-semibold text-lg mb-2">{message.title}</h4>}
                         <div className="whitespace-pre-wrap">{message.content}</div>
                       </div>
                       <div className="w-[160px] text-right shrink-0 flex items-center justify-end" onClick={(e) => e.stopPropagation()}>
                         <Tooltip>
                             <TooltipTrigger asChild>
-                                <Button variant="ghost" size="icon" asChild>
-                                    <Link href={`/assistant?message_id=${message.id}&note_content=${encodeURIComponent(message.content)}&task=title`}>
-                                        <CaseUpper className="h-4 w-4" />
-                                    </Link>
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  onClick={() => handleGenerateTitle(message.id, message.content)}
+                                  disabled={generatingTitleId === message.id}
+                                >
+                                  {generatingTitleId === message.id ? (
+                                    <Loader2 className="h-4 w-4 animate-spin" />
+                                  ) : (
+                                    <CaseUpper className="h-4 w-4" />
+                                  )}
                                 </Button>
                             </TooltipTrigger>
                             <TooltipContent>
