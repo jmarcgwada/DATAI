@@ -48,6 +48,13 @@ declare global {
   }
 }
 
+type SelectionMenu = {
+    visible: boolean;
+    top: number;
+    left: number;
+};
+
+
 function AssistantPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -67,6 +74,8 @@ function AssistantPageContent() {
   const [activeAnalysisTab, setActiveAnalysisTab] = useState('corrected');
   const [analyzingTasks, setAnalyzingTasks] = useState<AnalyzeNoteTask[]>([]);
   const [copiedStates, setCopiedStates] = useState({ title: false, corrected: false, summary: false, details: false });
+
+  const [selectionMenu, setSelectionMenu] = useState<SelectionMenu>({ visible: false, top: 0, left: 0 });
 
 
   const recognitionRef = useRef<any>(null);
@@ -154,6 +163,40 @@ function AssistantPageContent() {
     }
   }, [isLiveTranscription, toast]);
 
+    const handleTextSelection = () => {
+        const textarea = textareaRef.current;
+        if (!textarea) return;
+
+        const selection = window.getSelection();
+        if (selection && selection.toString().length > 0) {
+            const range = selection.getRangeAt(0);
+            const rect = range.getBoundingClientRect();
+            const textareaRect = textarea.getBoundingClientRect();
+            
+            setSelectionMenu({
+                visible: true,
+                top: rect.top - textareaRect.top - 40, // Position above selection
+                left: rect.left - textareaRect.left + rect.width / 2,
+            });
+        } else {
+            setSelectionMenu({ visible: false, top: 0, left: 0 });
+        }
+    };
+    
+    // Hide menu when clicking away
+    useEffect(() => {
+        const handleClickOutside = (event: MouseEvent) => {
+            if (textareaRef.current && !textareaRef.current.contains(event.target as Node)) {
+                 setSelectionMenu({ visible: false, top: 0, left: 0 });
+            }
+        };
+        document.addEventListener('mousedown', handleClickOutside);
+        return () => {
+            document.removeEventListener('mousedown', handleClickOutside);
+        };
+    }, []);
+
+
   const handleMicClick = () => {
     const recognition = recognitionRef.current;
     if (!recognition) return;
@@ -201,6 +244,7 @@ function AssistantPageContent() {
 
     navigator.clipboard.writeText(textToCopy);
     setHasCopied(true);
+    setSelectionMenu({ visible: false, top: 0, left: 0 });
     setTimeout(() => setHasCopied(false), 2000);
   };
 
@@ -228,6 +272,7 @@ function AssistantPageContent() {
     }
     
     toast({ title: 'Coupé !', description: 'Le texte a été copié et effacé.' });
+    setSelectionMenu({ visible: false, top: 0, left: 0 });
   };
 
   const handleClearText = () => {
@@ -446,13 +491,27 @@ function AssistantPageContent() {
                   <Button variant="destructive" onClick={handleClearText} disabled={!transcription.trim()}><Trash2 className="mr-2 h-4 w-4" />Effacer</Button>
                 </div>
               </div>
-              <Textarea
-                ref={textareaRef}
-                value={transcription}
-                onChange={(e) => setTranscription(e.target.value)}
-                placeholder="La transcription de votre mémo vocal ou votre texte apparaîtra ici..."
-                className="min-h-[300px] text-base"
-              />
+               <div className="relative">
+                {selectionMenu.visible && (
+                    <div
+                        className="selection-menu"
+                        style={{ top: `${selectionMenu.top}px`, left: `${selectionMenu.left}px` }}
+                    >
+                        <Button variant="ghost" size="sm" onClick={handleMainCopy}><Copy className="mr-2 h-4 w-4" />Copier</Button>
+                        <Button variant="ghost" size="sm" onClick={handleCutText}><Scissors className="mr-2 h-4 w-4" />Couper</Button>
+                    </div>
+                )}
+                <Textarea
+                    ref={textareaRef}
+                    value={transcription}
+                    onChange={(e) => setTranscription(e.target.value)}
+                    onMouseUp={handleTextSelection}
+                    onSelect={handleTextSelection}
+                    placeholder="La transcription de votre mémo vocal ou votre texte apparaîtra ici..."
+                    className="min-h-[300px] text-base"
+                />
+              </div>
+
               <div className="relative">
                 <Textarea
                   value={inputText}
