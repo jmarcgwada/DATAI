@@ -7,7 +7,7 @@ import type { AnalyzeTextOutput } from '@/ai/flows/analyze-text-file';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { Loader2, FileUp, FileText, PlusCircle, MinusCircle, ChevronDown, Copy, Check, Star, BrainCircuit, Trash2, FileEdit } from 'lucide-react';
+import { Loader2, FileUp, FileText, PlusCircle, MinusCircle, ChevronDown, Copy, Check, Star, BrainCircuit, Trash2, FileEdit, ArrowUp } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -31,8 +31,16 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from '@/components/ui/dialog';
+import { ScrollArea } from '@/components/ui/scroll-area';
 
 
 type TextFilter = {
@@ -103,6 +111,10 @@ export default function FileAnalyzerPage() {
   const [maxMessage, setMaxMessage] = useState('');
   const [showOnlyFavorites, setShowOnlyFavorites] = useState(false);
   const [selectedMessageId, setSelectedMessageId] = useState<string | null>(null);
+  const [showScrollTop, setShowScrollTop] = useState(false);
+  const [isResultModalOpen, setIsResultModalOpen] = useState(false);
+  const [hasCopiedResult, setHasCopiedResult] = useState(false);
+
 
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -121,6 +133,18 @@ export default function FileAnalyzerPage() {
     }
   }, [isLoading]); // Run only after initial loading is complete
 
+  useEffect(() => {
+    const handleScroll = () => {
+      if (window.scrollY > 300) {
+        setShowScrollTop(true);
+      } else {
+        setShowScrollTop(false);
+      }
+    };
+
+    window.addEventListener('scroll', handleScroll);
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
 
   // Load state from localStorage on initial render
   useEffect(() => {
@@ -303,6 +327,7 @@ export default function FileAnalyzerPage() {
     try {
       const analysisResult = await analyzeText(textContent);
       setResult(analysisResult);
+      setIsResultModalOpen(true);
       toast({
         title: "Analyse terminée",
         description: `L'analyse de ${checkedMessages.length} message(s) est terminée.`,
@@ -345,6 +370,14 @@ export default function FileAnalyzerPage() {
     setTimeout(() => setCopiedMessageId(null), 2000);
   }
 
+  const handleCopyResult = () => {
+    if (result?.analysis) {
+        navigator.clipboard.writeText(result.analysis);
+        setHasCopiedResult(true);
+        setTimeout(() => setHasCopiedResult(false), 2000);
+    }
+  }
+
   const addTextFilter = () => {
     setTextFilters([...textFilters, { id: Date.now(), mode: 'contains', value: '' }]);
   }
@@ -374,6 +407,12 @@ export default function FileAnalyzerPage() {
       setIsUploadCardOpen(true);
   }
 
+  const scrollToTop = () => {
+    window.scrollTo({
+      top: 0,
+      behavior: 'smooth',
+    });
+  };
 
   const filteredMessages = messages.filter(message => {
     if (showOnlyFavorites && !message.favorited) return false;
@@ -639,23 +678,44 @@ export default function FileAnalyzerPage() {
         </Card>
       )}
 
-      {result && (
-        <Card className="shadow-lg">
-          <CardHeader>
-            <div className="flex items-center gap-2">
-              <FileText className="h-6 w-6" />
-              <h3 className="text-xl font-semibold">Résultat de l'analyse</h3>
-            </div>
-          </CardHeader>
-          <CardContent className="space-y-4 text-foreground/90 leading-relaxed text-base whitespace-pre-line">
-            {result.analysis}
-          </CardContent>
-        </Card>
+      <Dialog open={isResultModalOpen} onOpenChange={setIsResultModalOpen}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>
+                <div className="flex items-center gap-2">
+                    <FileText className="h-6 w-6" />
+                    Résultat de l'analyse
+                </div>
+            </DialogTitle>
+            <DialogDescription>
+              Voici l'analyse générée par l'intelligence artificielle pour la sélection.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="py-4">
+            <ScrollArea className="h-[50vh] pr-4">
+                 <div className="whitespace-pre-wrap" dangerouslySetInnerHTML={{ __html: result?.analysis?.replace(/\n/g, '<br />') ?? ""}} />
+            </ScrollArea>
+          </div>
+          <DialogFooter>
+            <Button variant="secondary" onClick={() => setIsResultModalOpen(false)}>Fermer</Button>
+            <Button onClick={handleCopyResult}>
+                {hasCopiedResult ? <Check className="mr-2 h-4 w-4" /> : <Copy className="mr-2 h-4 w-4" />}
+                {hasCopiedResult ? 'Copié !' : 'Copier le texte'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      
+      {showScrollTop && (
+        <Button
+          onClick={scrollToTop}
+          className="fixed bottom-8 right-8 z-50 h-12 w-12 rounded-full shadow-lg"
+          size="icon"
+        >
+          <ArrowUp className="h-6 w-6" />
+          <span className="sr-only">Retour en haut</span>
+        </Button>
       )}
     </div>
   );
 }
-
-    
-
-    
