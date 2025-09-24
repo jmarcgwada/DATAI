@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -26,8 +25,8 @@ export type Note = {
 };
 
 interface NotesManagerProps {
-  onLoadNote: (content: string) => void;
-  onClose: () => void;
+  onLoadNote: (note: Note) => void;
+  onClose?: () => void;
 }
 
 export function NotesManager({ onLoadNote, onClose }: NotesManagerProps) {
@@ -83,7 +82,7 @@ export function NotesManager({ onLoadNote, onClose }: NotesManagerProps) {
   };
 
   const handleLoadClick = (note: Note) => {
-    onLoadNote(note.content);
+    onLoadNote(note);
   };
 
   if (isLoading) {

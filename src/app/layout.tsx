@@ -26,7 +26,10 @@ export default function RootLayout({
                 <h1 className="text-2xl font-bold">
                     <Link href="/">Outils d'analyse</Link>
                 </h1>
-                <nav>
+                <nav className="flex items-center gap-6">
+                    <Link href="/notes" className="text-lg font-medium text-primary hover:underline">
+                        Mes Notes
+                    </Link>
                     <Link href="/assistant" className="text-lg font-medium text-primary hover:underline">
                         Assistant IA
                     </Link>

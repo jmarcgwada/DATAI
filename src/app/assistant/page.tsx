@@ -56,6 +56,7 @@ type SelectionMenu = {
 function AssistantPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const noteId = searchParams.get('id');
   const noteContentFromQuery = searchParams.get('note_content');
   
   const [transcription, setTranscription] = useState('');
@@ -74,17 +75,32 @@ function AssistantPageContent() {
 
   const [selectionMenu, setSelectionMenu] = useState<SelectionMenu>({ visible: false });
   const [isNotesManagerOpen, setIsNotesManagerOpen] = useState(false);
+  const [currentNoteId, setCurrentNoteId] = useState<string | null>(null);
 
 
   const recognitionRef = useRef<any>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const { toast } = useToast();
 
-  useEffect(() => {
-    if (noteContentFromQuery) {
+   useEffect(() => {
+    if (noteId) {
+      const storedNotesRaw = localStorage.getItem('saved_notes');
+      if (storedNotesRaw) {
+        const notes = JSON.parse(storedNotesRaw);
+        const noteToLoad = notes.find((n: any) => n.id === noteId);
+        if (noteToLoad) {
+          setTranscription(noteToLoad.content);
+          setAnalysisResult({ title: noteToLoad.title });
+          setCurrentNoteId(noteId);
+        } else {
+           toast({ variant: 'destructive', title: 'Note introuvable' });
+           router.replace('/assistant');
+        }
+      }
+    } else if (noteContentFromQuery) {
         setTranscription(decodeURIComponent(noteContentFromQuery));
     }
-  }, [noteContentFromQuery]);
+  }, [noteId, noteContentFromQuery, router, toast]);
   
   // Load and save live transcription preference
   useEffect(() => {
@@ -266,6 +282,9 @@ function AssistantPageContent() {
   const handleClearText = () => {
       setTranscription('');
       setInputText('');
+      router.replace('/assistant', { scroll: false });
+      setCurrentNoteId(null);
+      setAnalysisResult({});
       toast({ title: 'Effacé', description: 'Le contenu a été effacé.' });
   }
 
@@ -341,7 +360,6 @@ function AssistantPageContent() {
     
     setAnalyzingTasks(prev => [...prev, 'save']);
     try {
-        // Step 1: Ensure there is a title. Generate one if missing.
         let title = analysisResult.title;
         if (!title) {
             const titleResult = await analyzeNote({
@@ -350,28 +368,39 @@ function AssistantPageContent() {
                 baseText: transcription,
             });
             title = titleResult.title || `Note du ${new Date().toLocaleDateString('fr-FR')}`;
+            setAnalysisResult(prev => ({...prev, title}));
         }
         
-        // Step 2: Save the new note to localStorage
         const existingNotesRaw = localStorage.getItem('saved_notes');
-        const existingNotes = existingNotesRaw ? JSON.parse(existingNotesRaw) : [];
-        const newNote = {
-          id: `note-${Date.now()}`,
-          content: transcription,
-          createdAt: new Date().toISOString(),
-          title: title,
-        };
-        const updatedNotes = [...existingNotes, newNote];
-        localStorage.setItem('saved_notes', JSON.stringify(updatedNotes));
-
-        toast({
-          title: 'Note enregistrée !',
-          description: `La note "${title}" a été sauvegardée localement.`,
-        });
-
-        // Step 3: Clear the assistant for the next note
-        handleClearText();
-        setAnalysisResult({});
+        let existingNotes = existingNotesRaw ? JSON.parse(existingNotesRaw) : [];
+        
+        if (currentNoteId) {
+            // Update existing note
+            existingNotes = existingNotes.map((note: any) => 
+                note.id === currentNoteId ? { ...note, title, content: transcription, createdAt: new Date().toISOString() } : note
+            );
+            toast({
+              title: 'Note mise à jour !',
+              description: `La note "${title}" a été mise à jour.`,
+            });
+        } else {
+            // Create new note
+            const newNote = {
+              id: `note-${Date.now()}`,
+              content: transcription,
+              createdAt: new Date().toISOString(),
+              title: title,
+            };
+            existingNotes = [...existingNotes, newNote];
+            setCurrentNoteId(newNote.id);
+            router.replace(`/assistant?id=${newNote.id}`, { scroll: false });
+            toast({
+              title: 'Note enregistrée !',
+              description: `La note "${title}" a été sauvegardée localement.`,
+            });
+        }
+        
+        localStorage.setItem('saved_notes', JSON.stringify(existingNotes));
 
     } catch (error: any) {
        toast({
@@ -475,10 +504,10 @@ function AssistantPageContent() {
                     <Scissors className="mr-2 h-4 w-4" />
                     Couper
                   </Button>
-                  <Button variant="outline" onClick={() => setIsNotesManagerOpen(true)}><Book className="mr-2 h-4 w-4" />Gérer les notes</Button>
+                  <Button variant="outline" asChild><Link href="/notes"><Book className="mr-2 h-4 w-4" />Gérer les notes</Link></Button>
                   <Button variant="secondary" onClick={handleSaveNote} disabled={isAnalyzing('save') || !transcription.trim()}>
                     {isAnalyzing('save') ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
-                    Enregistrer la note
+                    {currentNoteId ? 'Mettre à jour' : 'Enregistrer'}
                   </Button>
                   <Button variant="destructive" onClick={handleClearText} disabled={!transcription.trim()}><Trash2 className="mr-2 h-4 w-4" />Effacer</Button>
                 </div>
@@ -486,7 +515,7 @@ function AssistantPageContent() {
                <div className="relative">
                 {selectionMenu.visible && (
                     <div
-                        className="selection-menu absolute z-10 flex -translate-x-1/2 items-center gap-1 rounded-md border bg-card p-1 shadow-md"
+                        className="selection-menu absolute z-10"
                         style={{ top: '-3rem', left: '50%' }}
                     >
                         <Button variant="ghost" size="sm" onClick={handleMainCopy}><Copy className="mr-2 h-4 w-4" />Copier</Button>
@@ -655,21 +684,6 @@ function AssistantPageContent() {
                 Valider et remplacer
             </Button>
           </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      <Dialog open={isNotesManagerOpen} onOpenChange={setIsNotesManagerOpen}>
-        <DialogContent className="max-w-2xl">
-          <DialogHeader>
-            <DialogTitle>Gérer les notes sauvegardées</DialogTitle>
-            <DialogDescription>
-              Chargez une note existante pour la modifier ou supprimez celles dont vous n'avez plus besoin.
-            </DialogDescription>
-          </DialogHeader>
-          <NotesManager 
-            onLoadNote={handleLoadNoteContent} 
-            onClose={() => setIsNotesManagerOpen(false)}
-          />
         </DialogContent>
       </Dialog>
     </div>
