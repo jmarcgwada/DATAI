@@ -70,6 +70,7 @@ function AssistantPageContent() {
 
 
   const recognitionRef = useRef<any>(null);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
   const { toast } = useToast();
 
   useEffect(() => {
@@ -187,24 +188,47 @@ function AssistantPageContent() {
   }
 
   const handleMainCopy = () => {
-    if (!transcription) {
-        toast({ variant: 'destructive', title: 'Rien à copier' });
-        return;
+    const textarea = textareaRef.current;
+    if (!textarea) return;
+
+    const textToCopy =
+      textarea.value.substring(textarea.selectionStart, textarea.selectionEnd) || transcription;
+
+    if (!textToCopy) {
+      toast({ variant: 'destructive', title: 'Rien à copier' });
+      return;
     }
-    navigator.clipboard.writeText(transcription);
+
+    navigator.clipboard.writeText(textToCopy);
     setHasCopied(true);
     setTimeout(() => setHasCopied(false), 2000);
-  }
+  };
 
   const handleCutText = () => {
-    if (!transcription) {
-        toast({ variant: 'destructive', title: 'Rien à couper' });
-        return;
+    const textarea = textareaRef.current;
+    if (!textarea || !transcription) {
+      toast({ variant: 'destructive', title: 'Rien à couper' });
+      return;
     }
-    navigator.clipboard.writeText(transcription);
-    setTranscription('');
+
+    const { selectionStart, selectionEnd } = textarea;
+    const hasSelection = selectionStart !== selectionEnd;
+    const textToCopy = hasSelection
+      ? textarea.value.substring(selectionStart, selectionEnd)
+      : transcription;
+    
+    navigator.clipboard.writeText(textToCopy);
+
+    if (hasSelection) {
+      setTranscription(
+        transcription.substring(0, selectionStart) + transcription.substring(selectionEnd)
+      );
+    } else {
+      setTranscription('');
+    }
+    
     toast({ title: 'Coupé !', description: 'Le texte a été copié et effacé.' });
-  }
+  };
 
   const handleClearText = () => {
       setTranscription('');
@@ -423,6 +447,7 @@ function AssistantPageContent() {
                 </div>
               </div>
               <Textarea
+                ref={textareaRef}
                 value={transcription}
                 onChange={(e) => setTranscription(e.target.value)}
                 placeholder="La transcription de votre mémo vocal ou votre texte apparaîtra ici..."
