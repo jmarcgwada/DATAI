@@ -23,6 +23,7 @@ import {
   ArrowLeft,
   Check,
   CheckCircle,
+  Scissors
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import {
@@ -193,6 +194,16 @@ function AssistantPageContent() {
     navigator.clipboard.writeText(transcription);
     setHasCopied(true);
     setTimeout(() => setHasCopied(false), 2000);
+  }
+
+  const handleCutText = () => {
+    if (!transcription) {
+        toast({ variant: 'destructive', title: 'Rien à couper' });
+        return;
+    }
+    navigator.clipboard.writeText(transcription);
+    setTranscription('');
+    toast({ title: 'Coupé !', description: 'Le texte a été copié et effacé.' });
   }
 
   const handleClearText = () => {
@@ -397,7 +408,11 @@ function AssistantPageContent() {
                   <Button variant="outline" onClick={openAnalysisModal} disabled={!transcription.trim() || analyzingTasks.length > 0}><Sparkles className="mr-2 h-4 w-4" />Analyse IA</Button>
                   <Button variant="outline" onClick={handleMainCopy} disabled={!transcription.trim()}>
                     <Copy className="mr-2 h-4 w-4" />
-                    {hasCopied ? 'Copié !' : 'Copier le texte'}
+                    {hasCopied ? 'Copié !' : 'Copier'}
+                  </Button>
+                   <Button variant="outline" onClick={handleCutText} disabled={!transcription.trim()}>
+                    <Scissors className="mr-2 h-4 w-4" />
+                    Couper
                   </Button>
                   <Button variant="outline" onClick={handleManageNotes}><Book className="mr-2 h-4 w-4" />Gérer les notes</Button>
                   <Button variant="secondary" onClick={handleSaveNote} disabled={isAnalyzing('save') || !transcription.trim()}>
@@ -524,7 +539,7 @@ function AssistantPageContent() {
                                {isAnalyzing('summarize') ? (
                                     <div className="flex items-center justify-center h-full text-muted-foreground"> <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Génération du résumé...</div>
                                ) : analysisResult?.conciseSummary ? (
-                                <p className="text-sm leading-relaxed whitespace-pre-wrap pr-4">{analysisResult.conciseSummary}</p>
+                                <p className="text-sm leading-relaxed whitespace-pre-wrap pr_4">{analysisResult.conciseSummary}</p>
                                ) : (
                                   <div className="flex items-center justify-center h-full text-muted-foreground">Cliquez sur l'onglet pour générer le résumé.</div>
                                )}

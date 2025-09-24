@@ -26,6 +26,11 @@ export default function RootLayout({
                 <h1 className="text-2xl font-bold">
                     <Link href="/">Outils d'analyse</Link>
                 </h1>
+                <nav>
+                    <Link href="/assistant" className="text-lg font-medium text-primary hover:underline">
+                        Assistant IA
+                    </Link>
+                </nav>
             </div>
         </header>
         <main className="container mx-auto max-w-7xl px-4 pb-8 md:pb-12">
