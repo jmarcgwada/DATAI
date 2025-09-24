@@ -21,15 +21,3 @@ export async function analyzeNote(input: AnalyzeNoteInput): Promise<Partial<Anal
     throw new Error(errorMessage);
   }
 }
-
-// This is now a placeholder as saving is handled client-side with localStorage.
-// The function is kept to avoid breaking imports, but it does nothing.
-export async function saveNote(noteContent: string): Promise<string> {
-  if (!noteContent || noteContent.trim().length === 0) {
-    throw new Error("Note content cannot be empty.");
-  }
-  // In a real app, you might want to log this or handle it differently.
-  // For now, we'll just return a success-like message.
-  console.log("saveNote was called, but persistence is handled by localStorage on the client.");
-  return `local-save-${Date.now()}`;
-}

@@ -37,7 +37,6 @@ import {
 import type { AnalyzeNoteOutput, AnalyzeNoteTask } from '@/ai/flows/analyze-note';
 import { analyzeNote } from './actions';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import type { Message } from '@/app/analyzer/page';
 import { NotesManager } from './notes-manager';
 
 
@@ -58,8 +57,7 @@ function AssistantPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const noteContentFromQuery = searchParams.get('note_content');
-  const messageIdFromQuery = searchParams.get('message_id');
-
+  
   const [transcription, setTranscription] = useState('');
   const [inputText, setInputText] = useState('');
   const [isLiveTranscription, setIsLiveTranscription] = useState(false);
@@ -343,43 +341,43 @@ function AssistantPageContent() {
     
     setAnalyzingTasks(prev => [...prev, 'save']);
     try {
-      // If we are editing a specific message from the analyzer
-      if (messageIdFromQuery) {
-        const storedMessagesRaw = localStorage.getItem('conversation_messages');
-        const storedMessages: Message[] = storedMessagesRaw ? JSON.parse(storedMessagesRaw) : [];
-        const updatedMessages = storedMessages.map(msg => 
-          msg.id === messageIdFromQuery ? { ...msg, content: transcription } : msg
-        );
-        localStorage.setItem('conversation_messages', JSON.stringify(updatedMessages));
-        toast({
-          title: 'Message modifié !',
-          description: 'Le message a été mis à jour. Redirection vers l\'analyseur...',
-        });
-        router.push('/analyzer');
-      } else {
-        // Original behavior: save as a new note
+        // Step 1: Ensure there is a title. Generate one if missing.
+        let title = analysisResult.title;
+        if (!title) {
+            const titleResult = await analyzeNote({
+                noteContent: transcription,
+                tasks: ['title'],
+                baseText: transcription,
+            });
+            title = titleResult.title || `Note du ${new Date().toLocaleDateString('fr-FR')}`;
+        }
+        
+        // Step 2: Save the new note to localStorage
         const existingNotesRaw = localStorage.getItem('saved_notes');
         const existingNotes = existingNotesRaw ? JSON.parse(existingNotesRaw) : [];
         const newNote = {
           id: `note-${Date.now()}`,
           content: transcription,
           createdAt: new Date().toISOString(),
-          title: `Note du ${new Date().toLocaleDateString('fr-FR')}`
+          title: title,
         };
         const updatedNotes = [...existingNotes, newNote];
         localStorage.setItem('saved_notes', JSON.stringify(updatedNotes));
 
         toast({
           title: 'Note enregistrée !',
-          description: `La note a été sauvegardée localement.`,
+          description: `La note "${title}" a été sauvegardée localement.`,
         });
+
+        // Step 3: Clear the assistant for the next note
         handleClearText();
-      }
+        setAnalysisResult({});
+
     } catch (error: any) {
        toast({
         variant: 'destructive',
         title: 'Erreur d\'enregistrement',
-        description: error.message || 'Une erreur est survenue lors de la sauvegarde locale.',
+        description: error.message || 'Une erreur est survenue lors de la sauvegarde de la note.',
       });
     } finally {
       setAnalyzingTasks(prev => prev.filter(t => t !== 'save'));
@@ -427,6 +425,7 @@ function AssistantPageContent() {
   
   const handleLoadNoteContent = (content: string) => {
     setTranscription(content);
+    setAnalysisResult({}); // Clear previous analysis results
     setIsNotesManagerOpen(false);
     toast({
       title: 'Note chargée',
@@ -479,7 +478,7 @@ function AssistantPageContent() {
                   <Button variant="outline" onClick={() => setIsNotesManagerOpen(true)}><Book className="mr-2 h-4 w-4" />Gérer les notes</Button>
                   <Button variant="secondary" onClick={handleSaveNote} disabled={isAnalyzing('save') || !transcription.trim()}>
                     {isAnalyzing('save') ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
-                    Enregistrer
+                    Enregistrer la note
                   </Button>
                   <Button variant="destructive" onClick={handleClearText} disabled={!transcription.trim()}><Trash2 className="mr-2 h-4 w-4" />Effacer</Button>
                 </div>
