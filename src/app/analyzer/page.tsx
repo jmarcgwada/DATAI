@@ -1,14 +1,17 @@
 'use client';
 
 import { useState, useRef, useEffect, useCallback } from 'react';
-import { analyzeText } from './actions';
+import { analyzeText, generateProjectPrompt } from './actions';
 import { analyzeNote } from '@/app/assistant/actions';
 import type { AnalyzeTextOutput } from '@/ai/flows/analyze-text-file';
+import type { GenerateProjectPromptOutput } from '@/ai/flows/generate-project-prompt';
+import { CodeBlock } from '@/components/ui/code-block';
+
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { Loader2, FileUp, FileText, PlusCircle, MinusCircle, ChevronDown, Copy, Check, Star, BrainCircuit, Trash2, FileEdit, ArrowUp, CaseUpper } from 'lucide-react';
+import { Loader2, FileUp, FileText, PlusCircle, MinusCircle, ChevronDown, Copy, Check, Star, BrainCircuit, Trash2, FileEdit, ArrowUp, CaseUpper, Wand2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -118,6 +121,10 @@ export default function FileAnalyzerPage() {
   const [isResultModalOpen, setIsResultModalOpen] = useState(false);
   const [hasCopiedResult, setHasCopiedResult] = useState(false);
   const [generatingTitleId, setGeneratingTitleId] = useState<string | null>(null);
+  const [isPromptModalOpen, setIsPromptModalOpen] = useState(false);
+  const [generatedPrompt, setGeneratedPrompt] = useState<string | null>(null);
+  const [isGeneratingPrompt, setIsGeneratingPrompt] = useState(false);
+
 
 
   const { toast } = useToast();
@@ -444,6 +451,27 @@ export default function FileAnalyzerPage() {
       setIsUploadCardOpen(true);
   }
 
+  const handleGeneratePrompt = async () => {
+    if (!result?.analysis) return;
+    setIsGeneratingPrompt(true);
+    setGeneratedPrompt(null);
+    try {
+      const promptResult = await generateProjectPrompt(result.analysis);
+      setGeneratedPrompt(promptResult.prompt);
+      setIsResultModalOpen(false); // Close analysis modal
+      setIsPromptModalOpen(true); // Open prompt modal
+    } catch (error: any) {
+      toast({
+        variant: 'destructive',
+        title: 'Erreur de génération du prompt',
+        description: error.message || 'Une erreur est survenue.',
+      });
+    } finally {
+      setIsGeneratingPrompt(false);
+    }
+  };
+
+
   const scrollToTop = () => {
     window.scrollTo({
       top: 0,
@@ -755,16 +783,50 @@ export default function FileAnalyzerPage() {
                  <div className="whitespace-pre-wrap" dangerouslySetInnerHTML={{ __html: result?.analysis?.replace(/\n/g, '<br />') ?? ""}} />
             </ScrollArea>
           </div>
-          <DialogFooter>
-            <Button variant="secondary" onClick={() => setIsResultModalOpen(false)}>Fermer</Button>
-            <Button onClick={handleCopyResult}>
-                {hasCopiedResult ? <Check className="mr-2 h-4 w-4" /> : <Copy className="mr-2 h-4 w-4" />}
-                {hasCopiedResult ? 'Copié !' : 'Copier le texte'}
+          <DialogFooter className="sm:justify-between">
+            <Button onClick={handleGeneratePrompt} disabled={isGeneratingPrompt}>
+              {isGeneratingPrompt ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Wand2 className="mr-2 h-4 w-4" />}
+              Générer un prompt
             </Button>
+            <div className="flex gap-2">
+                <Button variant="secondary" onClick={() => setIsResultModalOpen(false)}>Fermer</Button>
+                <Button onClick={handleCopyResult}>
+                    {hasCopiedResult ? <Check className="mr-2 h-4 w-4" /> : <Copy className="mr-2 h-4 w-4" />}
+                    {hasCopiedResult ? 'Copié !' : 'Copier le texte'}
+                </Button>
+            </div>
           </DialogFooter>
         </DialogContent>
       </Dialog>
       
+      <Dialog open={isPromptModalOpen} onOpenChange={setIsPromptModalOpen}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>
+                <div className="flex items-center gap-2">
+                    <Wand2 className="h-6 w-6" />
+                    Prompt de Projet Généré
+                </div>
+            </DialogTitle>
+            <DialogDescription>
+              Voici un prompt structuré que vous pouvez utiliser pour la mise en œuvre de votre projet.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="py-4">
+            <ScrollArea className="h-[60vh] pr-4">
+                {generatedPrompt ? (
+                    <CodeBlock code={generatedPrompt} />
+                ) : (
+                    <p>Aucun prompt n'a été généré.</p>
+                )}
+            </ScrollArea>
+          </div>
+          <DialogFooter>
+            <Button variant="secondary" onClick={() => setIsPromptModalOpen(false)}>Fermer</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
       {showScrollTop && (
         <Button
           onClick={scrollToTop}
