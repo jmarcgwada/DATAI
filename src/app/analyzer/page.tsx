@@ -7,7 +7,7 @@ import type { AnalyzeTextOutput } from '@/ai/flows/analyze-text-file';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { Loader2, FileUp, FileText, PlusCircle, MinusCircle, ChevronDown, Copy, Check, Star, BrainCircuit, Trash2, FileEdit, ArrowUp } from 'lucide-react';
+import { Loader2, FileUp, FileText, PlusCircle, MinusCircle, ChevronDown, Copy, Check, Star, BrainCircuit, Trash2, FileEdit, ArrowUp, CaseUpper } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -53,6 +53,7 @@ type TextFilter = {
 export type Message = {
   id: string;
   speaker: 'Jean Marc' | 'Gemini' | 'Unknown';
+  title?: string;
   content: string;
   order: number;
   favorited: boolean;
@@ -610,7 +611,7 @@ export default function FileAnalyzerPage() {
                     <div className="w-[50px] shrink-0">N°</div>
                     <div className="w-[150px] shrink-0">Auteur</div>
                     <div className="flex-1">Message</div>
-                    <div className="w-[120px] text-right shrink-0">Actions</div>
+                    <div className="w-[160px] text-right shrink-0">Actions</div>
                 </div>
                 <div className="space-y-2 py-2">
                   {filteredMessages.map((message) => (
@@ -636,8 +637,23 @@ export default function FileAnalyzerPage() {
                       </div>
                       <div className="w-[50px] shrink-0 font-mono text-xs text-muted-foreground pt-1.5">{message.order}</div>
                       <div className="w-[150px] shrink-0 font-medium pt-1">{message.speaker}</div>
-                      <div className="flex-1 whitespace-pre-wrap pt-1">{message.content}</div>
-                      <div className="w-[120px] text-right shrink-0 flex items-center justify-end" onClick={(e) => e.stopPropagation()}>
+                      <div className="flex-1 pt-1">
+                        {message.title && <h4 className="font-semibold text-base mb-2">{message.title}</h4>}
+                        <div className="whitespace-pre-wrap">{message.content}</div>
+                      </div>
+                      <div className="w-[160px] text-right shrink-0 flex items-center justify-end" onClick={(e) => e.stopPropagation()}>
+                        <Tooltip>
+                            <TooltipTrigger asChild>
+                                <Button variant="ghost" size="icon" asChild>
+                                    <Link href={`/assistant?message_id=${message.id}&note_content=${encodeURIComponent(message.content)}&task=title`}>
+                                        <CaseUpper className="h-4 w-4" />
+                                    </Link>
+                                </Button>
+                            </TooltipTrigger>
+                            <TooltipContent>
+                                <p>Générer un titre</p>
+                            </TooltipContent>
+                        </Tooltip>
                         <Tooltip>
                             <TooltipTrigger asChild>
                                 <Button variant="ghost" size="icon" asChild>
