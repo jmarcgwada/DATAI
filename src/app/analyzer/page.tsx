@@ -684,10 +684,10 @@ export default function FileAnalyzerPage() {
                         onClick={() => handleRowClick(message.id)}
                         data-state={selectedMessageId === message.id ? 'selected' : 'unselected'} 
                         className={cn(
-                            "flex items-start gap-4 px-4 py-3 rounded-lg cursor-pointer",
-                            message.speaker === 'Jean Marc' && 'bg-blue-300/50',
-                            message.speaker === 'Gemini' && 'bg-purple-300/50',
-                            "data-[state=selected]:ring-2 data-[state=selected]:ring-primary data-[state=selected]:ring-offset-2"
+                            "flex items-start gap-4 px-4 py-3 rounded-lg cursor-pointer border-2 border-transparent transition-all",
+                            message.speaker === 'Jean Marc' && 'bg-blue-300/10',
+                            message.speaker === 'Gemini' && 'bg-purple-300/10',
+                            "data-[state=selected]:bg-primary/20 data-[state=selected]:border-primary"
                         )}
                     >
                       <div className="flex items-start pt-1" onClick={(e) => e.stopPropagation()}>
