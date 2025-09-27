@@ -120,7 +120,7 @@ function AssistantPageContent() {
     }
     const savedConcatMode = localStorage.getItem('assistant_concatenation_mode');
     if (savedConcatMode === 'space' || savedConcatMode === 'newline') {
-      setConcatenationMode(savedConcatMode);
+      setConcatenationMode(savedConcatMode as ConcatenationMode);
     }
   }, []);
 
@@ -729,3 +729,5 @@ export default function AssistantPage() {
         </Suspense>
     );
 }
+
+    
