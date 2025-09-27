@@ -36,16 +36,12 @@ import {
 } from '@/components/ui/dialog';
 import type { AnalyzeNoteOutput, AnalyzeNoteTask } from '@/ai/flows/analyze-note';
 import { analyzeNote } from './actions';
+import { continueChat } from './chat-actions';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { NotesManager } from './notes-manager';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
+import type { ChatMessage } from '@/ai/flows/chat';
 import { cn } from '@/lib/utils';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 
 
 // Déclaration pour l'API SpeechRecognition qui peut ne pas être dans les types standard
@@ -55,6 +51,147 @@ declare global {
     webkitSpeechRecognition: any;
   }
 }
+
+function AssistantChat() {
+    const [chatHistory, setChatHistory] = useState<ChatMessage[]>([]);
+    const [userPrompt, setUserPrompt] = useState('');
+    const [isLoading, setIsLoading] = useState(false);
+    const scrollAreaRef = useRef<HTMLDivElement>(null);
+    const { toast } = useToast();
+
+    // Load history from localStorage
+    useEffect(() => {
+        try {
+            const storedHistory = localStorage.getItem('assistant_chat_history');
+            if (storedHistory) {
+                setChatHistory(JSON.parse(storedHistory));
+            }
+        } catch (error) {
+            // This is a non-critical error, so we don't show a toast.
+            console.error("Failed to load chat history from localStorage", error);
+        }
+    }, []);
+
+    // Scroll to bottom when new messages are added
+    useEffect(() => {
+        if (scrollAreaRef.current) {
+            scrollAreaRef.current.scrollTo({ top: scrollAreaRef.current.scrollHeight });
+        }
+        // Save history to localStorage
+        try {
+            localStorage.setItem('assistant_chat_history', JSON.stringify(chatHistory));
+        } catch (error) {
+            // Non-critical
+            console.error("Failed to save chat history to localStorage", error);
+        }
+    }, [chatHistory]);
+
+    const handleSendMessage = async () => {
+        if (!userPrompt.trim()) return;
+
+        const newUserMessage: ChatMessage = { role: 'user', content: userPrompt };
+        const newHistory = [...chatHistory, newUserMessage];
+        
+        setChatHistory(newHistory);
+        setUserPrompt('');
+        setIsLoading(true);
+
+        try {
+            const response = await continueChat({
+                history: newHistory.slice(0, -1), // Send history without the latest user prompt
+                prompt: userPrompt,
+            });
+
+            const modelMessage: ChatMessage = { role: 'model', content: response.content };
+            setChatHistory(prev => [...prev, modelMessage]);
+
+        } catch (error: any) {
+            const errorMessage = "Une erreur est survenue. L'IA n'a pas pu répondre.";
+            setChatHistory(prev => [...prev, { role: 'model', content: errorMessage }]);
+        } finally {
+            setIsLoading(false);
+        }
+    };
+    
+    const handleClearChat = () => {
+        setChatHistory([]);
+        localStorage.removeItem('assistant_chat_history');
+    };
+
+    return (
+        <Card>
+            <CardContent className="pt-6">
+                <div className="flex h-[60vh] flex-col">
+                    <ScrollArea className="flex-1 pr-4" ref={scrollAreaRef}>
+                        <div className="space-y-6">
+                             {chatHistory.length === 0 && (
+                                <div className="flex flex-col items-center justify-center h-full text-center text-muted-foreground pt-16">
+                                    <Sparkles className="h-10 w-10 mb-4" />
+                                    <h3 className="text-lg font-semibold">Commencez la conversation</h3>
+                                    <p>Posez une question à l'assistant pour démarrer.</p>
+                                </div>
+                            )}
+                            {chatHistory.map((message, index) => (
+                                <div key={index} className={cn("flex items-start gap-4", message.role === 'user' && "justify-end")}>
+                                     {message.role === 'model' && (
+                                        <Avatar className="h-8 w-8">
+                                            <AvatarFallback>IA</AvatarFallback>
+                                        </Avatar>
+                                    )}
+                                    <div className={cn(
+                                        "max-w-[75%] rounded-lg p-3 text-sm",
+                                        message.role === 'user' ? 'bg-primary text-primary-foreground' : 'bg-muted'
+                                    )}>
+                                        <p className="whitespace-pre-wrap">{message.content}</p>
+                                    </div>
+                                    {message.role === 'user' && (
+                                        <Avatar className="h-8 w-8">
+                                            <AvatarFallback>VOUS</AvatarFallback>
+                                        </Avatar>
+                                    )}
+                                </div>
+                            ))}
+                             {isLoading && (
+                                <div className="flex items-start gap-4">
+                                     <Avatar className="h-8 w-8">
+                                        <AvatarFallback>IA</AvatarFallback>
+                                    </Avatar>
+                                    <div className="bg-muted rounded-lg p-3">
+                                        <Loader2 className="h-5 w-5 animate-spin" />
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+                    </ScrollArea>
+                    <div className="mt-4 flex items-center gap-2">
+                        <Textarea
+                            value={userPrompt}
+                            onChange={(e) => setUserPrompt(e.target.value)}
+                            placeholder="Écrivez votre message ici..."
+                            className="min-h-0 flex-1 resize-none"
+                            rows={1}
+                            onKeyDown={(e) => {
+                                if (e.key === 'Enter' && !e.shiftKey) {
+                                    e.preventDefault();
+                                    handleSendMessage();
+                                }
+                            }}
+                        />
+                        <Button onClick={handleSendMessage} disabled={isLoading || !userPrompt.trim()}>
+                            <Send className="mr-2 h-4 w-4" />
+                            Envoyer
+                        </Button>
+                        <Button onClick={handleClearChat} variant="destructive" disabled={chatHistory.length === 0}>
+                            <Trash2 className="h-4 w-4" />
+                            <span className="sr-only">Vider</span>
+                        </Button>
+                    </div>
+                </div>
+            </CardContent>
+        </Card>
+    );
+}
+
 
 function AssistantPageContent() {
   const router = useRouter();
@@ -183,7 +320,7 @@ function AssistantPageContent() {
             navigator.clipboard.writeText(newText);
             // Use setTimeout to avoid state update during render
             setTimeout(() => {
-              toast({ title: "Copié dans le presse-papiers" });
+              // toast({ title: "Copié dans le presse-papiers" });
             }, 0);
           }
         }
@@ -205,7 +342,7 @@ function AssistantPageContent() {
 
         recognition.onstart = () => {
           setIsRecording(true);
-          toast({ title: 'La transcription a commencé.' });
+          // toast({ title: 'La transcription a commencé.' });
         };
 
         recognition.onend = () => {
@@ -213,17 +350,17 @@ function AssistantPageContent() {
           if (recognition.continuous && isLiveTranscription) {
             // Ne pas notifier si c'est juste une pause
           } else {
-             toast({ title: 'Transcription terminée.' });
+             // toast({ title: 'Transcription terminée.' });
           }
         };
 
         recognition.onerror = (event: any) => {
           setIsRecording(false);
-          toast({
-            variant: 'destructive',
-            title: 'Erreur de transcription',
-            description: event.error === 'not-allowed' ? 'Accès au microphone refusé.' : `Erreur: ${event.error}`,
-          });
+          // toast({
+          //   variant: 'destructive',
+          //   title: 'Erreur de transcription',
+          //   description: event.error === 'not-allowed' ? 'Accès au microphone refusé.' : `Erreur: ${event.error}`,
+          // });
         };
 
         recognition.onresult = (event: any) => {
@@ -250,11 +387,11 @@ function AssistantPageContent() {
         recognitionRef.current = recognition;
       } else {
         setIsApiAvailable(false);
-        toast({
-            variant: 'destructive',
-            title: 'API non supportée',
-            description: 'La reconnaissance vocale n\'est pas supportée par votre navigateur.',
-        });
+        // toast({
+        //     variant: 'destructive',
+        //     title: 'API non supportée',
+        //     description: 'La reconnaissance vocale n\'est pas supportée par votre navigateur.',
+        // });
       }
     }
   }, [isLiveTranscription, toast, insertTextAtCursor]);
@@ -280,11 +417,11 @@ function AssistantPageContent() {
   
   const handleCopyToClipboard = (textToCopy: string | undefined, type: 'title' | 'corrected' | 'summary' | 'details') => {
     if (!textToCopy) {
-         toast({
-            variant: 'destructive',
-            title: 'Rien à copier',
-            description: 'Le contenu est vide.',
-        });
+        //  toast({
+        //     variant: 'destructive',
+        //     title: 'Rien à copier',
+        //     description: 'Le contenu est vide.',
+        // });
         return;
     }
     navigator.clipboard.writeText(textToCopy);
@@ -295,7 +432,7 @@ function AssistantPageContent() {
   const handleMainCopy = () => {
     const textarea = textareaRef.current;
     if (!textarea || !transcription) {
-      toast({ variant: 'destructive', title: 'Rien à copier' });
+      // toast({ variant: 'destructive', title: 'Rien à copier' });
       return;
     }
 
@@ -303,7 +440,7 @@ function AssistantPageContent() {
       textarea.value.substring(textarea.selectionStart, textarea.selectionEnd) || transcription;
 
     if (!textToCopy) {
-      toast({ variant: 'destructive', title: 'Rien à copier' });
+      // toast({ variant: 'destructive', title: 'Rien à copier' });
       return;
     }
 
@@ -315,7 +452,7 @@ function AssistantPageContent() {
   const handleCutText = () => {
     const textarea = textareaRef.current;
     if (!textarea || !transcription) {
-      toast({ variant: 'destructive', title: 'Rien à couper' });
+      // toast({ variant: 'destructive', title: 'Rien à couper' });
       return;
     }
 
@@ -335,13 +472,13 @@ function AssistantPageContent() {
       setTranscription('');
     }
     
-    toast({ title: 'Coupé !', description: 'Le texte a été copié et effacé.' });
+    // toast({ title: 'Coupé !', description: 'Le texte a été copié et effacé.' });
   };
 
   const handleClearText = () => {
     const textarea = textareaRef.current;
      if (!textarea || !transcription) {
-      toast({ variant: 'destructive', title: 'Rien à effacer' });
+      // toast({ variant: 'destructive', title: 'Rien à effacer' });
       return;
     }
 
@@ -352,14 +489,14 @@ function AssistantPageContent() {
         setTranscription(
             transcription.substring(0, selectionStart) + transcription.substring(selectionEnd)
         );
-        toast({ title: 'Sélection effacée', description: 'Le texte sélectionné a été effacé.' });
+        // toast({ title: 'Sélection effacée', description: 'Le texte sélectionné a été effacé.' });
     } else {
         setTranscription('');
         setInputText('');
         router.replace('/assistant', { scroll: false });
         setCurrentNoteId(null);
         setAnalysisResult({});
-        toast({ title: 'Effacé', description: 'Le contenu a été effacé.' });
+        // toast({ title: 'Effacé', description: 'Le contenu a été effacé.' });
     }
   }
 
@@ -381,11 +518,11 @@ function AssistantPageContent() {
       }
 
     } catch (error: any) {
-        toast({
-            variant: 'destructive',
-            title: 'Erreur d\'analyse',
-            description: error.message || 'Une erreur est survenue.',
-        });
+        // toast({
+        //     variant: 'destructive',
+        //     title: 'Erreur d\'analyse',
+        //     description: error.message || 'Une erreur est survenue.',
+        // });
     } finally {
         setAnalyzingTasks(prev => prev.filter(t => !tasksToRun.includes(t)));
     }
@@ -393,11 +530,11 @@ function AssistantPageContent() {
 
   const openAnalysisModal = async () => {
     if (!transcription.trim()) {
-      toast({
-        variant: 'destructive',
-        title: 'Aucun texte à analyser',
-        description: 'Veuillez d\'abord transcrire ou taper du texte.',
-      });
+    //   toast({
+    //     variant: 'destructive',
+    //     title: 'Aucun texte à analyser',
+    //     description: 'Veuillez d\'abord transcrire ou taper du texte.',
+    //   });
       return;
     }
     // Reset results and set the initial state for the modal
@@ -425,11 +562,11 @@ function AssistantPageContent() {
   
   const handleSaveNote = async () => {
     if (!transcription.trim()) {
-      toast({
-        variant: 'destructive',
-        title: 'Rien à enregistrer',
-        description: 'La zone de texte est vide.',
-      });
+    //   toast({
+    //     variant: 'destructive',
+    //     title: 'Rien à enregistrer',
+    //     description: 'La zone de texte est vide.',
+    //   });
       return;
     }
     
@@ -454,10 +591,10 @@ function AssistantPageContent() {
             existingNotes = existingNotes.map((note: any) => 
                 note.id === currentNoteId ? { ...note, title, content: transcription, createdAt: new Date().toISOString() } : note
             );
-            toast({
-              title: 'Note mise à jour !',
-              description: `La note "${title}" a été mise à jour.`,
-            });
+            // toast({
+            //   title: 'Note mise à jour !',
+            //   description: `La note "${title}" a été mise à jour.`,
+            // });
         } else {
             // Create new note
             const newNote = {
@@ -469,20 +606,20 @@ function AssistantPageContent() {
             existingNotes = [...existingNotes, newNote];
             setCurrentNoteId(newNote.id);
             router.replace(`/assistant?id=${newNote.id}`, { scroll: false });
-            toast({
-              title: 'Note enregistrée !',
-              description: `La note "${title}" a été sauvegardée localement.`,
-            });
+            // toast({
+            //   title: 'Note enregistrée !',
+            //   description: `La note "${title}" a été sauvegardée localement.`,
+            // });
         }
         
         localStorage.setItem('saved_notes', JSON.stringify(existingNotes));
 
     } catch (error: any) {
-       toast({
-        variant: 'destructive',
-        title: 'Erreur d\'enregistrement',
-        description: error.message || 'Une erreur est survenue lors de la sauvegarde de la note.',
-      });
+    //    toast({
+    //     variant: 'destructive',
+    //     title: 'Erreur d\'enregistrement',
+    //     description: error.message || 'Une erreur est survenue lors de la sauvegarde de la note.',
+    //   });
     } finally {
       setAnalyzingTasks(prev => prev.filter(t => t !== 'save'));
     }
@@ -490,40 +627,40 @@ function AssistantPageContent() {
   
    const handleValidateAndReplace = () => {
     let contentToReplace: string | undefined = '';
-    let toastMessage = '';
+    // let toastMessage = '';
 
     switch (activeAnalysisTab) {
       case 'title':
         contentToReplace = analysisResult?.title;
-        toastMessage = 'Transcription remplacée par le titre.';
+        // toastMessage = 'Transcription remplacée par le titre.';
         break;
       case 'corrected':
         contentToReplace = analysisResult?.correctedText;
-        toastMessage = 'Transcription remplacée par le texte corrigé.';
+        // toastMessage = 'Transcription remplacée par le texte corrigé.';
         break;
       case 'summary':
         contentToReplace = analysisResult?.conciseSummary;
-        toastMessage = 'Transcription remplacée par le résumé.';
+        // toastMessage = 'Transcription remplacée par le résumé.';
         break;
       case 'details':
         contentToReplace = analysisResult?.detailedDescription;
-        toastMessage = 'Transcription remplacée par le descriptif détaillé.';
+        // toastMessage = 'Transcription remplacée par le descriptif détaillé.';
         break;
     }
 
     if (contentToReplace) {
       setTranscription(contentToReplace);
       setIsAnalysisModalOpen(false);
-      toast({
-        title: 'Validation réussie',
-        description: toastMessage,
-      });
+    //   toast({
+    //     title: 'Validation réussie',
+    //     description: toastMessage,
+    //   });
     } else {
-        toast({
-            variant: 'destructive',
-            title: 'Aucun contenu à valider',
-            description: "Le contenu de cet onglet est vide ou en cours de génération."
-        })
+        // toast({
+        //     variant: 'destructive',
+        //     title: 'Aucun contenu à valider',
+        //     description: "Le contenu de cet onglet est vide ou en cours de génération."
+        // })
     }
   };
   
@@ -531,10 +668,10 @@ function AssistantPageContent() {
     setTranscription(content);
     setAnalysisResult({}); // Clear previous analysis results
     setIsNotesManagerOpen(false);
-    toast({
-      title: 'Note chargée',
-      description: 'Le contenu de la note a été chargé dans la zone de transcription.',
-    });
+    // toast({
+    //   title: 'Note chargée',
+    //   description: 'Le contenu de la note a été chargé dans la zone de transcription.',
+    // });
   };
 
   
@@ -631,11 +768,7 @@ function AssistantPageContent() {
           </Card>
         </TabsContent>
         <TabsContent value="assistant">
-          <Card>
-            <CardContent className="pt-6">
-              <p className="text-muted-foreground">L'interface de l'assistant connecté sera disponible ici.</p>
-            </CardContent>
-          </Card>
+          <AssistantChat />
         </TabsContent>
       </Tabs>
       
