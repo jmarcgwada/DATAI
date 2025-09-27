@@ -59,7 +59,7 @@ declare global {
 function AssistantPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const noteId = searchParams.get('id');
+  const messageId = searchParams.get('message_id');
   const noteContentFromQuery = searchParams.get('note_content');
   
   const [transcription, setTranscription] = useState('');
@@ -85,24 +85,19 @@ function AssistantPageContent() {
   const { toast } = useToast();
 
    useEffect(() => {
-    if (noteId) {
-      const storedNotesRaw = localStorage.getItem('saved_notes');
-      if (storedNotesRaw) {
-        const notes = JSON.parse(storedNotesRaw);
-        const noteToLoad = notes.find((n: any) => n.id === noteId);
-        if (noteToLoad) {
-          setTranscription(noteToLoad.content);
-          setAnalysisResult({ title: noteToLoad.title });
-          setCurrentNoteId(noteId);
-        } else {
-           toast({ variant: 'destructive', title: 'Note introuvable' });
-           router.replace('/assistant');
-        }
-      }
+    if (messageId) {
+       const storedMessagesRaw = localStorage.getItem('conversation_messages');
+       if (storedMessagesRaw) {
+           const messages = JSON.parse(storedMessagesRaw);
+           const messageToLoad = messages.find((m: any) => m.id === messageId);
+           if (messageToLoad) {
+               setTranscription(messageToLoad.content);
+           }
+       }
     } else if (noteContentFromQuery) {
         setTranscription(decodeURIComponent(noteContentFromQuery));
     }
-  }, [noteId, noteContentFromQuery, router, toast]);
+  }, [messageId, noteContentFromQuery, router, toast]);
   
   // Load and save preferences from localStorage
   useEffect(() => {
@@ -127,11 +122,11 @@ function AssistantPageContent() {
     setTranscription(currentText => {
       let textWithConditionalSpace = textToInsert;
 
-      // If there is no selection, check if we need to add a space
+      // If there is no selection, check if we need to add spaces
       if (start === end) {
         const prevChar = currentText[start - 1];
         if (prevChar && prevChar !== ' ' && prevChar !== '\n') {
-          textWithConditionalSpace = ' ' + textToInsert;
+          textWithConditionalSpace = ' ' + textToInsert + ' ';
         }
       }
       
@@ -194,10 +189,10 @@ function AssistantPageContent() {
               interimTranscript += event.results[i][0].transcript;
             }
           }
-
+          
           const correctedFinalTranscript = finalTranscript.replace(/\bcommode\b/gi, 'commande');
           const correctedInterimTranscript = interimTranscript.replace(/\bcommode\b/gi, 'commande');
-          
+
           setInputText(correctedInterimTranscript);
           if (correctedFinalTranscript) {
              insertTextAtCursor(correctedFinalTranscript.trim());
@@ -723,5 +718,6 @@ export default function AssistantPage() {
     
 
     
+
 
 
