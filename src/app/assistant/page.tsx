@@ -56,9 +56,6 @@ declare global {
   }
 }
 
-type ConcatenationMode = 'newline' | 'space';
-
-
 function AssistantPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -68,7 +65,6 @@ function AssistantPageContent() {
   const [transcription, setTranscription] = useState('');
   const [inputText, setInputText] = useState('');
   const [isLiveTranscription, setIsLiveTranscription] = useState(false);
-  const [concatenationMode, setConcatenationMode] = useState<ConcatenationMode>('newline');
   const [isRecording, setIsRecording] = useState(false);
   const [isApiAvailable, setIsApiAvailable] = useState(false);
   const [hasCopied, setHasCopied] = useState(false);
@@ -114,32 +110,13 @@ function AssistantPageContent() {
     if (savedLivePref !== null) {
       setIsLiveTranscription(JSON.parse(savedLivePref));
     }
-    const savedConcatMode = localStorage.getItem('assistant_concatenation_mode');
-    if (savedConcatMode === 'space' || savedConcatMode === 'newline') {
-      setConcatenationMode(savedConcatMode as ConcatenationMode);
-    }
   }, []);
 
   useEffect(() => {
     localStorage.setItem('assistant_live_transcription_enabled', JSON.stringify(isLiveTranscription));
   }, [isLiveTranscription]);
   
-  useEffect(() => {
-    localStorage.setItem('assistant_concatenation_mode', concatenationMode);
-  }, [concatenationMode]);
 
-  // Stop recording if concatenationMode changes while recording
-  useEffect(() => {
-    if (isRecording) {
-      recognitionRef.current?.stop();
-      toast({
-        title: 'Microphone arrêté',
-        description: 'Le mode de transcription a été modifié, le micro a été coupé.',
-      });
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [concatenationMode]);
-  
   const insertTextAtCursor = useCallback((textToInsert: string) => {
     const textarea = textareaRef.current;
     if (!textarea) return;
@@ -550,23 +527,6 @@ function AssistantPageContent() {
                   />
                   <Label htmlFor="live-transcription">Transc. directe</Label>
                 </div>
-                 <div className="flex items-center gap-2">
-                    <Label className="text-sm font-medium">Ajouter à la suite :</Label>
-                    <Button
-                        variant={concatenationMode === 'space' ? 'secondary' : 'outline'}
-                        size="sm"
-                        onClick={() => setConcatenationMode('space')}
-                    >
-                        Avec un espace
-                    </Button>
-                    <Button
-                        variant={concatenationMode === 'newline' ? 'secondary' : 'outline'}
-                        size="sm"
-                        onClick={() => setConcatenationMode('newline')}
-                    >
-                        À la ligne
-                    </Button>
-                </div>
                 <div className="flex flex-wrap gap-2">
                   <Button variant="outline" onClick={openAnalysisModal} disabled={!transcription.trim() || analyzingTasks.length > 0}><Sparkles className="mr-2 h-4 w-4" />Analyse IA</Button>
                   <Button variant="outline" onClick={handleMainCopy} disabled={!transcription.trim()}>
@@ -763,4 +723,5 @@ export default function AssistantPage() {
     
 
     
+
 
