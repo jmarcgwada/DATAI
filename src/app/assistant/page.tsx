@@ -228,7 +228,10 @@ function AssistantPageContent() {
 
   const handleMainCopy = () => {
     const textarea = textareaRef.current;
-    if (!textarea) return;
+    if (!textarea || !transcription) {
+      toast({ variant: 'destructive', title: 'Rien à copier' });
+      return;
+    }
 
     const textToCopy =
       textarea.value.substring(textarea.selectionStart, textarea.selectionEnd) || transcription;
@@ -270,12 +273,28 @@ function AssistantPageContent() {
   };
 
   const handleClearText = () => {
-      setTranscription('');
-      setInputText('');
-      router.replace('/assistant', { scroll: false });
-      setCurrentNoteId(null);
-      setAnalysisResult({});
-      toast({ title: 'Effacé', description: 'Le contenu a été effacé.' });
+    const textarea = textareaRef.current;
+     if (!textarea || !transcription) {
+      toast({ variant: 'destructive', title: 'Rien à effacer' });
+      return;
+    }
+
+    const { selectionStart, selectionEnd } = textarea;
+    const hasSelection = selectionStart !== selectionEnd;
+
+    if (hasSelection) {
+        setTranscription(
+            transcription.substring(0, selectionStart) + transcription.substring(selectionEnd)
+        );
+        toast({ title: 'Sélection effacée', description: 'Le texte sélectionné a été effacé.' });
+    } else {
+        setTranscription('');
+        setInputText('');
+        router.replace('/assistant', { scroll: false });
+        setCurrentNoteId(null);
+        setAnalysisResult({});
+        toast({ title: 'Effacé', description: 'Le contenu a été effacé.' });
+    }
   }
 
   const runAnalysis = useCallback(async (tasksToRun: AnalyzeNoteTask[]) => {
