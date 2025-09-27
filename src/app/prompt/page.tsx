@@ -1,79 +1,137 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
-import { generateMasterPrompt } from './actions';
 import { CodeBlock } from '@/components/ui/code-block';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Loader2, Wand2 } from 'lucide-react';
-import { useToast } from '@/hooks/use-toast';
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 export default function PromptPage() {
-  const [projectPrompt, setProjectPrompt] = useState('');
-  const [isLoading, setIsLoading] = useState(true);
-  const { toast } = useToast();
+  const projectPrompt = `
+Vous êtes un expert en développement d'applications avec Next.js, React, ShadCN, et Genkit pour Firebase Studio.
+Votre mission est de construire une application complète en suivant rigoureusement les spécifications ci-dessous.
 
-  const handleGeneratePrompt = useCallback(async () => {
-    setIsLoading(true);
-    setProjectPrompt('');
-    try {
-      const result = await generateMasterPrompt();
-      setProjectPrompt(result.prompt);
-    } catch (error: any) {
-      toast({
-        variant: 'destructive',
-        title: 'Erreur de génération',
-        description: error.message || 'Une erreur est survenue lors de la génération du prompt.',
-      });
-    } finally {
-      setIsLoading(false);
-    }
-  }, [toast]);
+---
 
-  useEffect(() => {
-    handleGeneratePrompt();
-  }, [handleGeneratePrompt]);
+### **Spécifications Générales**
+
+1.  **Stack Technique** : Next.js (App Router), React, TypeScript, ShadCN pour les composants UI, Tailwind CSS pour le style, et Genkit pour les fonctionnalités d'IA.
+2.  **Qualité du Code** : Le code doit être propre, robuste, et suivre les meilleures pratiques React (composants fonctionnels, hooks). Pas de commentaires dans le code final.
+3.  **Persistance des Données** : L'application utilisera exclusivement le \`localStorage\` du navigateur pour sauvegarder l'état (messages de conversation, notes, filtres). Le \`sessionStorage\` sera utilisé pour mémoriser des états temporaires (comme le dernier message sélectionné).
+4.  **Notifications Globales** : Le système de notifications (Toasts) doit être complètement désactivé. Aucun toast ne doit jamais apparaître à l'utilisateur.
+
+---
+
+### **Structure de l'Application**
+
+L'application comportera 4 routes principales :
+*   \`/\` : Redirige automatiquement vers \`/analyzer\`.
+*   \`/analyzer\` : L'interface principale pour importer, visualiser, filtrer et analyser des conversations.
+*   \`/assistant\` : Un éditeur de texte enrichi pour la prise de notes, avec des fonctionnalités de transcription et d'analyse IA.
+*   \`/notes\` : Une page pour visualiser, gérer et supprimer toutes les notes sauvegardées.
+
+---
+
+### **Fichiers d'IA (Genkit Flows)**
+
+#### **1. \`src/ai/flows/analyze-text-file.ts\`**
+
+*   **Objectif** : Analyser un lot de messages texte pour en extraire une synthèse complète.
+*   **Fonction exportée** : \`analyzeText(input: AnalyzeTextInput): Promise<AnalyzeTextOutput>\`.
+*   **Input Schema (\`AnalyzeTextInputSchema\`**) : \`{ textContent: string }\`.
+*   **Output Schema (\`AnalyzeTextOutputSchema\`**) : \`{ analysis: string }\`.
+*   **Logique du Prompt** : Le prompt demande une analyse structurée en français sur plusieurs points : but du projet, résumé des messages, erreurs potentielles, suggestions d'amélioration, et l'issue probable. La sortie doit être en Markdown.
+
+#### **2. \`src/ai/flows/analyze-note.ts\`**
+
+*   **Objectif** : Effectuer diverses tâches d'analyse sur une note : correction, génération de titre, résumé, description détaillée.
+*   **Fonction exportée** : \`analyzeNote(input: AnalyzeNoteInput): Promise<Partial<AnalyzeNoteOutput>>\`.
+*   **Input Schema (\`AnalyzeNoteInputSchema\`**) : \`{ noteContent: string, tasks: string[], baseText?: string, doCorrect?: boolean, ... }\`.
+*   **Output Schema (\`AnalyzeNoteOutputSchema\`**) : \`{ title?: string, conciseSummary?: string, detailedDescription?: string, correctedText?: string }\`.
+*   **Logique du Prompt** : Utilise des conditions Handlebars (\`{{#if ...}}\`) pour exécuter sélectivement les tâches demandées. Toutes les sorties texte doivent être en français.
+
+---
+
+### **Pages Détaillées**
+
+#### **Page : \`/analyzer\` (\`src/app/analyzer/page.tsx\`)**
+
+*   **Rôle** : Interface principale de l'application. Permet d'importer des conversations depuis des fichiers \`.txt\`, de les afficher sous forme de liste de messages, de les filtrer et de lancer une analyse IA sur une sélection.
+*   **État (State)** :
+    *   \`messages\`: La liste complète des messages de la conversation, persistée dans le \`localStorage\`.
+    *   \`filteredMessages\`: La liste des messages affichés après application des filtres.
+    *   \`pending\`, \`isLoading\`: États pour gérer les chargements (importation, analyse).
+    *   \`speakerFilter\`, \`textFilters\`, \`minMessage\`, \`maxMessage\`, \`showOnlyFavorites\`: États pour les différents filtres, persistés dans le \`localStorage\`.
+    *   \`selectedMessageId\`: ID du message sélectionné par l'utilisateur, persisté dans le \`sessionStorage\`.
+    *   \`result\`, \`generatedPrompt\`: Pour stocker les résultats des analyses IA.
+*   **Fonctionnalités Clés** :
+    *   **Import de Fichier** : Bouton pour charger un fichier \`.txt\`. La fonction \`parseMessagesFromText\` découpe le texte en messages basés sur les mots "Jean Marc" et "Gemini". Les nouveaux messages sont ajoutés à la suite de ceux existants.
+    *   **Affichage des Messages** : Chaque message est une ligne cliquable. La sélection est mémorisée et le message est mis en surbrillance.
+    *   **Système de Filtres Composites** :
+        *   Filtrage par auteur ("Jean Marc", "Gemini", "Tous").
+        *   Filtrage par numéro de message (min/max).
+        *   Filtrage textuel avancé avec plusieurs conditions "contient" / "ne contient pas".
+        *   Bascule pour n'afficher que les favoris.
+    *   **Actions sur la Sélection** :
+        *   Les messages peuvent être cochés individuellement ou tous à la fois.
+        *   Bouton "Analyser la sélection" : envoie le contenu des messages cochés au flux \`analyzeText\`. Le résultat s'affiche dans une modale.
+        *   Bouton "Copier la sélection" : copie le texte des messages cochés dans le presse-papiers.
+    *   **Actions par Message** :
+        *   **Générer un titre** : Appelle le flux \`analyzeNote\` pour générer un titre pour le message.
+        *   **Éditer dans l'assistant** : Ouvre la page \`/assistant\` en passant le contenu du message en paramètre d'URL.
+        *   **Favoris** : Marquer/démarquer un message comme favori.
+        *   **Copier** : Copier le contenu d'un seul message.
+    *   **Génération de Prompt** : Dans la modale de résultat d'analyse, un bouton permet d'appeler le flux \`generateProjectPrompt\` pour transformer l'analyse en un prompt de projet structuré.
+    *   **Gestion de la Conversation** : Un bouton permet de vider complètement la conversation (messages, filtres, sélection).
+
+#### **Page : \`/assistant\` (\`src/app/assistant/page.tsx\`)**
+
+*   **Rôle** : Un "bloc-notes" intelligent pour la rédaction et la manipulation de texte, avec des capacités de transcription vocale et d'analyse.
+*   **État (State)** :
+    *   \`transcription\`: Le contenu texte principal dans la grande zone de texte.
+    *   \`inputText\`: Le texte dans le champ de saisie inférieur, utilisé pour la dictée ou la saisie manuelle.
+    *   \`isRecording\`: Indique si la transcription vocale est active.
+    *   \`analysisResult\`: Stocke les résultats des analyses (texte corrigé, titre, etc.).
+    *   \`currentNoteId\`: Garde en mémoire l'ID de la note en cours d'édition.
+*   **Fonctionnalités Clés** :
+    *   **Chargement de Contenu** : Peut charger du texte depuis les paramètres d'URL (venant de la page analyzer ou de la page des notes).
+    *   **Transcription Vocale** : Utilise l'API \`SpeechRecognition\` du navigateur. Un bouton micro permet de démarrer/arrêter l'enregistrement. Le texte transcrit est inséré intelligemment au curseur dans la zone de texte principale.
+    *   **Insertion de Texte** : La fonction \`insertTextAtCursor\` gère l'ajout de texte avec une logique de gestion d'espaces et de remplacement de sélection.
+    *   **Analyse IA** :
+        *   Un bouton "Analyse IA" ouvre une modale.
+        *   Le texte est d'abord automatiquement corrigé (tâche 'correct').
+        *   La modale a des onglets pour générer à la demande un titre, un résumé et une description détaillée en utilisant le flux \`analyzeNote\`. Chaque analyse est déclenchée au clic sur l'onglet si les données ne sont pas déjà présentes.
+        *   Un bouton "Valider et remplacer" permet de remplacer le contenu de la zone de texte principale par le résultat de l'analyse de l'onglet actif.
+    *   **Sauvegarde de Notes** :
+        *   Un bouton "Enregistrer" / "Mettre à jour".
+        *   Si la note est nouvelle, il appelle le flux d'IA pour générer un titre, puis sauvegarde la note (ID, titre, contenu, date) dans le \`localStorage\`.
+        *   Si la note existe (un \`currentNoteId\` est présent), il met simplement à jour le contenu et le titre.
+    *   **Gestion de Texte** : Boutons pour "Copier", "Couper", et "Effacer" le contenu de la zone de texte.
+
+#### **Page : \`/notes\` (\`src/app/notes/page.tsx\`)**
+
+*   **Rôle** : Affiche toutes les notes sauvegardées dans le \`localStorage\`.
+*   **État (State)** :
+    *   \`notes\`: La liste des notes chargées depuis le \`localStorage\`.
+    *   \`viewMode\`: "grille" ou "liste", persisté dans le \`localStorage\`.
+    *   \`searchTerm\`: Le texte pour la recherche.
+*   **Fonctionnalités Clés** :
+    *   **Affichage** : Les notes peuvent être affichées en mode grille (cartes) ou en mode liste (plus compact).
+    *   **Recherche** : Un champ de recherche filtre les notes en temps réel sur le titre et le contenu.
+    *   **Actions par Note** :
+        *   **Éditer** : Redirige vers la page \`/assistant\` en passant l'ID de la note pour la charger dans l'éditeur.
+        *   **Supprimer** : Supprime la note du \`localStorage\` après une confirmation dans une modale.
+    *   **Création** : Un bouton "Créer une nouvelle note" redirige simplement vers la page \`/assistant\`.
+`;
 
   return (
     <div className="w-full space-y-8">
-      <Card>
+       <Card>
         <CardHeader>
-          <div className="flex justify-between items-start">
-            <div>
-              <CardTitle className="text-3xl">Prompt de Génération du Projet</CardTitle>
-              <CardDescription>
-                Voici le prompt complet qui décrit l'intégralité de l'application. Vous pouvez le régénérer pour refléter les derniers changements.
-              </CardDescription>
-            </div>
-            <Button onClick={handleGeneratePrompt} disabled={isLoading} size="lg">
-              {isLoading ? (
-                <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-              ) : (
-                <Wand2 className="mr-2 h-5 w-5" />
-              )}
-              Régénérer le prompt
-            </Button>
-          </div>
+          <CardTitle className="text-3xl">Prompt de Génération du Projet</CardTitle>
+          <CardDescription>
+            Voici le prompt complet qui décrit l'intégralité de l'application.
+          </CardDescription>
         </CardHeader>
         <CardContent>
-          {isLoading ? (
-            <div className="flex flex-col items-center justify-center gap-4 rounded-lg bg-muted/50 p-8 min-h-[50vh]">
-              <Loader2 className="h-12 w-12 animate-spin text-primary" />
-              <p className="text-muted-foreground">Génération du prompt en cours...</p>
-              <p className="text-sm text-muted-foreground/80">Cette opération peut prendre un certain temps.</p>
-            </div>
-          ) : projectPrompt ? (
-            <CodeBlock code={projectPrompt} />
-          ) : (
-             <Alert variant="destructive">
-                <Wand2 className="h-4 w-4" />
-                <AlertTitle>La génération a échoué</AlertTitle>
-                <AlertDescription>
-                   Impossible de générer le prompt. Veuillez réessayer.
-                </AlertDescription>
-            </Alert>
-          )}
+          <CodeBlock code={projectPrompt} />
         </CardContent>
       </Card>
     </div>
