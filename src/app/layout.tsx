@@ -33,6 +33,9 @@ export default function RootLayout({
                     <Link href="/assistant" className="text-lg font-medium text-primary hover:underline">
                         Assistant IA
                     </Link>
+                    <Link href="/prompt" className="text-lg font-medium text-primary hover:underline">
+                        Prompt Projet
+                    </Link>
                 </nav>
             </div>
         </header>
