@@ -68,6 +68,7 @@ function AssistantPageContent() {
   const [isRecording, setIsRecording] = useState(false);
   const [isApiAvailable, setIsApiAvailable] = useState(false);
   const [hasCopied, setHasCopied] = useState(false);
+  const [autoCopyEnabled, setAutoCopyEnabled] = useState(false);
   
   // State for analysis modal
   const [isAnalysisModalOpen, setIsAnalysisModalOpen] = useState(false);
@@ -105,11 +106,19 @@ function AssistantPageContent() {
     if (savedLivePref !== null) {
       setIsLiveTranscription(JSON.parse(savedLivePref));
     }
+    const savedAutoCopyPref = localStorage.getItem('assistant_auto_copy_enabled');
+    if (savedAutoCopyPref !== null) {
+        setAutoCopyEnabled(JSON.parse(savedAutoCopyPref));
+    }
   }, []);
 
   useEffect(() => {
     localStorage.setItem('assistant_live_transcription_enabled', JSON.stringify(isLiveTranscription));
   }, [isLiveTranscription]);
+  
+  useEffect(() => {
+    localStorage.setItem('assistant_auto_copy_enabled', JSON.stringify(autoCopyEnabled));
+  }, [autoCopyEnabled]);
   
 
   const insertTextAtCursor = useCallback((textToInsert: string) => {
@@ -120,57 +129,63 @@ function AssistantPageContent() {
     const end = textarea.selectionEnd;
     
     setTranscription(currentText => {
-      // Rule 1: If text is selected, replace it.
-      if (start !== end) {
-        let textWithSuffix = textToInsert;
-        const selectedText = currentText.substring(start, end);
+        let newText;
+        // Rule 1: If text is selected, replace it.
+        if (start !== end) {
+            const selectedText = currentText.substring(start, end);
+            let textWithSuffix = textToInsert;
 
-        // If the original selection ended with a space, preserve it.
-        if (selectedText.endsWith(' ')) {
-            textWithSuffix += ' ';
+            // If the original selection ended with a space, preserve it.
+            if (selectedText.endsWith(' ')) {
+                textWithSuffix += ' ';
+            }
+
+            newText = currentText.substring(0, start) + textWithSuffix + currentText.substring(end);
+            
+            // Schedule cursor update
+            setTimeout(() => {
+                if (textareaRef.current) {
+                    const newCursorPosition = start + textWithSuffix.length;
+                    textareaRef.current.selectionStart = newCursorPosition;
+                    textareaRef.current.selectionEnd = newCursorPosition;
+                }
+            }, 0);
+        } else {
+            // Rule 2: If no text is selected, insert at cursor with conditional spacing.
+            let textWithSpaces = textToInsert;
+            const prevChar = currentText[start - 1];
+            const nextChar = currentText[start];
+            
+            // Add space before if needed
+            if (prevChar && !/\s/.test(prevChar)) {
+                textWithSpaces = ' ' + textWithSpaces;
+            }
+            
+            // Add space after if needed
+            if (nextChar && !/\s/.test(nextChar)) {
+                textWithSpaces = textWithSpaces + ' ';
+            }
+
+            newText = currentText.substring(0, start) + textWithSpaces + currentText.substring(start);
+            
+            // Schedule cursor update after state has been set
+            setTimeout(() => {
+                if(textareaRef.current) {
+                    const newCursorPosition = start + textWithSpaces.length;
+                    textareaRef.current.selectionStart = newCursorPosition;
+                    textareaRef.current.selectionEnd = newCursorPosition;
+                }
+            }, 0);
         }
 
-        const newText = currentText.substring(0, start) + textWithSuffix + currentText.substring(end);
-        // Schedule cursor update
-        setTimeout(() => {
-          if (textareaRef.current) {
-            const newCursorPosition = start + textWithSuffix.length;
-            textareaRef.current.selectionStart = newCursorPosition;
-            textareaRef.current.selectionEnd = newCursorPosition;
-          }
-        }, 0);
+        if (autoCopyEnabled) {
+            navigator.clipboard.writeText(newText);
+            toast({ title: "Copié dans le presse-papiers" });
+        }
+
         return newText;
-      }
-
-      // Rule 2: If no text is selected, insert at cursor with conditional spacing.
-      let textWithSpaces = textToInsert;
-      const prevChar = currentText[start - 1];
-      const nextChar = currentText[start];
-      
-      // Add space before if needed
-      if (prevChar && !/\s/.test(prevChar)) {
-        textWithSpaces = ' ' + textWithSpaces;
-      }
-      
-      // Add space after if needed
-      if (nextChar && !/\s/.test(nextChar)) {
-          textWithSpaces = textWithSpaces + ' ';
-      }
-
-      const newText = currentText.substring(0, start) + textWithSpaces + currentText.substring(start);
-      
-      // Schedule cursor update after state has been set
-      setTimeout(() => {
-          if(textareaRef.current) {
-            const newCursorPosition = start + textWithSpaces.length;
-            textareaRef.current.selectionStart = newCursorPosition;
-            textareaRef.current.selectionEnd = newCursorPosition;
-          }
-      }, 0);
-
-      return newText;
     });
-  }, []);
+  }, [autoCopyEnabled, toast]);
 
 
   useEffect(() => {
@@ -549,6 +564,14 @@ function AssistantPageContent() {
                   />
                   <Label htmlFor="live-transcription">Transc. directe</Label>
                 </div>
+                 <div className="flex items-center space-x-2">
+                    <Switch
+                        id="auto-copy"
+                        checked={autoCopyEnabled}
+                        onCheckedChange={setAutoCopyEnabled}
+                    />
+                    <Label htmlFor="auto-copy">Copie auto.</Label>
+                </div>
                 <div className="flex flex-wrap gap-2">
                   <Button variant="outline" onClick={openAnalysisModal} disabled={!transcription.trim() || analyzingTasks.length > 0}><Sparkles className="mr-2 h-4 w-4" />Analyse IA</Button>
                   <Button variant="outline" onClick={handleMainCopy} disabled={!transcription.trim()}>
@@ -741,3 +764,5 @@ export default function AssistantPage() {
         </Suspense>
     );
 }
+
+    
