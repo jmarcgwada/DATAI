@@ -45,6 +45,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { cn } from '@/lib/utils';
 
 
 // Déclaration pour l'API SpeechRecognition qui peut ne pas être dans les types standard
@@ -515,16 +516,23 @@ function AssistantPageContent() {
                   <Label htmlFor="live-transcription">Transc. directe</Label>
                 </div>
                 <div className="flex items-center gap-2">
-                  <Label htmlFor="concatenation-mode" className="text-sm font-medium">Ajouter à la suite</Label>
-                  <Select value={concatenationMode} onValueChange={(value: ConcatenationMode) => setConcatenationMode(value)}>
-                      <SelectTrigger className="w-[150px]" id="concatenation-mode">
-                          <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                          <SelectItem value="newline">À la ligne</SelectItem>
-                          <SelectItem value="space">Avec un espace</SelectItem>
-                      </SelectContent>
-                  </Select>
+                  <Label className="text-sm font-medium">Ajouter à la suite :</Label>
+                  <div className="flex items-center rounded-md border p-1">
+                    <Button 
+                      variant={concatenationMode === 'newline' ? 'secondary' : 'ghost'} 
+                      onClick={() => setConcatenationMode('newline')}
+                      className="h-8 px-3 text-sm"
+                    >
+                      À la ligne
+                    </Button>
+                    <Button 
+                      variant={concatenationMode === 'space' ? 'secondary' : 'ghost'} 
+                      onClick={() => setConcatenationMode('space')}
+                      className="h-8 px-3 text-sm"
+                    >
+                      Avec un espace
+                    </Button>
+                  </div>
                 </div>
                 <div className="flex flex-wrap gap-2">
                   <Button variant="outline" onClick={openAnalysisModal} disabled={!transcription.trim() || analyzingTasks.length > 0}><Sparkles className="mr-2 h-4 w-4" />Analyse IA</Button>
@@ -729,5 +737,3 @@ export default function AssistantPage() {
         </Suspense>
     );
 }
-
-    
