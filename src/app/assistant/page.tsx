@@ -141,6 +141,24 @@ function AssistantPageContent() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [concatenationMode]);
 
+  const insertTextAtCursor = (textToInsert: string) => {
+    const textarea = textareaRef.current;
+    if (!textarea) return;
+
+    const start = textarea.selectionStart;
+    const end = textarea.selectionEnd;
+    const currentText = textarea.value;
+
+    const newText = currentText.substring(0, start) + textToInsert + currentText.substring(end);
+    
+    setTranscription(newText);
+    
+    // Move cursor to the end of the inserted text
+    setTimeout(() => {
+      textarea.selectionStart = textarea.selectionEnd = start + textToInsert.length;
+    }, 0);
+  };
+
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -187,12 +205,7 @@ function AssistantPageContent() {
           }
           setInputText(interimTranscript);
           if (finalTranscript) {
-             setTranscription(prev => {
-                // Use a callback to ensure we get the latest concatenationMode
-                const currentMode = (localStorage.getItem('assistant_concatenation_mode') as ConcatenationMode) || 'newline';
-                const separator = currentMode === 'newline' ? '\n' : ' ';
-                return prev ? `${prev}${separator}${finalTranscript.trim()}` : finalTranscript.trim();
-             });
+             insertTextAtCursor(finalTranscript.trim());
              setInputText('');
           }
         };
@@ -223,8 +236,7 @@ function AssistantPageContent() {
 
   const handleSendText = () => {
     if(inputText.trim()) {
-        const separator = concatenationMode === 'newline' ? '\n' : ' ';
-        setTranscription(prev => prev ? `${prev}${separator}${inputText.trim()}` : inputText.trim());
+        insertTextAtCursor(inputText.trim());
         setInputText('');
     }
   };
@@ -519,25 +531,6 @@ function AssistantPageContent() {
                     disabled={!isApiAvailable}
                   />
                   <Label htmlFor="live-transcription">Transc. directe</Label>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Label className="text-sm font-medium">Ajouter à la suite :</Label>
-                  <div className="flex items-center rounded-md border p-1">
-                    <Button 
-                      variant={concatenationMode === 'newline' ? 'secondary' : 'ghost'} 
-                      onClick={() => setConcatenationMode('newline')}
-                      className="h-8 px-3 text-sm"
-                    >
-                      À la ligne
-                    </Button>
-                    <Button 
-                      variant={concatenationMode === 'space' ? 'secondary' : 'ghost'} 
-                      onClick={() => setConcatenationMode('space')}
-                      className="h-8 px-3 text-sm"
-                    >
-                      Avec un espace
-                    </Button>
-                  </div>
                 </div>
                 <div className="flex flex-wrap gap-2">
                   <Button variant="outline" onClick={openAnalysisModal} disabled={!transcription.trim() || analyzingTasks.length > 0}><Sparkles className="mr-2 h-4 w-4" />Analyse IA</Button>
