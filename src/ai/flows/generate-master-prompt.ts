@@ -12,26 +12,22 @@ import { z } from 'genkit';
 import * as fs from 'fs/promises';
 import * as path from 'path';
 
-// Define a list of files/directories to ignore during analysis
-const IGNORE_LIST = [
-  'node_modules',
-  '.next',
-  'next-env.d.ts',
-  '.DS_Store',
-  'package-lock.json',
-  'apphosting.yaml',
-  'README.md',
-  '.env',
-  'components.json',
-  'tsconfig.json',
-  'tailwind.config.ts',
-  'next.config.ts',
-  'postcss.config.js',
-  'src/app/prompt',
-  'src/ai/flows/generate-master-prompt.ts',
-  'src/lib/placeholder-images.json',
-  'src/components/ui', // Ignore all shadcn components
-  'src/hooks'
+// Define a list of files/directories to explicitly include in the analysis
+const INCLUDE_LIST = [
+  'src/app/globals.css',
+  'src/app/layout.tsx',
+  'src/app/page.tsx',
+  'src/app/analyzer/page.tsx',
+  'src/app/analyzer/actions.ts',
+  'src/app/assistant/page.tsx',
+  'src/app/assistant/actions.ts',
+  'src/app/assistant/notes-manager.tsx',
+  'src/app/notes/page.tsx',
+  'src/ai/genkit.ts',
+  'src/ai/flows/analyze-text-file.ts',
+  'src/ai/flows/analyze-note.ts',
+  'src/ai/flows/generate-project-prompt.ts',
+  'package.json'
 ];
 
 
@@ -42,48 +38,30 @@ const GenerateMasterPromptOutputSchema = z.object({
 });
 export type GenerateMasterPromptOutput = z.infer<typeof GenerateMasterPromptOutputSchema>;
 
-// Recursive function to get all file paths
-async function getProjectFiles(dir: string, basePath = ''): Promise<{ path: string; content: string }[]> {
-  const dirents = await fs.readdir(dir, { withFileTypes: true });
-  const files = await Promise.all(
-    dirents.map(async (dirent) => {
-      const res = path.resolve(dir, dirent.name);
-      const relativePath = path.join(basePath, dirent.name);
-      
-      if (IGNORE_LIST.some(ignored => relativePath.startsWith(ignored))) {
-          return [];
-      }
-      
-      if (dirent.isDirectory()) {
-        return getProjectFiles(res, relativePath);
-      } else {
-        try {
-            const content = await fs.readFile(res, 'utf-8');
-            return [{ path: relativePath, content }];
-        } catch (error) {
-            console.warn(`Could not read file ${res}, skipping.`)
-            return [];
-        }
-      }
-    })
-  );
-  return Array.prototype.concat(...files);
-}
-
 
 export async function generateMasterPrompt(): Promise<GenerateMasterPromptOutput> {
-  // We assume the process is running from the root of the project.
   const projectRoot = process.cwd();
-  const projectFiles = await getProjectFiles(projectRoot);
   
-  const fileContents = projectFiles.map(file => `
-// File: ${file.path}
+  const fileContentsPromises = INCLUDE_LIST.map(async (filePath) => {
+    try {
+      const fullPath = path.join(projectRoot, filePath);
+      const content = await fs.readFile(fullPath, 'utf-8');
+      return `
+// File: ${filePath}
 // ---
-${file.content}
+${content}
 // ---
-`).join('\n');
+`;
+    } catch (error) {
+      console.warn(`Could not read file ${filePath}, skipping.`);
+      return ''; // Return empty string for files that can't be read
+    }
+  });
 
-  return generateMasterPromptFlow({ allFilesContent: fileContents });
+  const fileContentsArray = await Promise.all(fileContentsPromises);
+  const allFilesContent = fileContentsArray.join('\n');
+
+  return generateMasterPromptFlow({ allFilesContent });
 }
 
 const GenerateMasterPromptInputSchema = z.object({
