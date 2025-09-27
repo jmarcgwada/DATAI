@@ -153,7 +153,7 @@ function AssistantChat() {
 
         try {
             const response = await continueChat({
-                history: newHistory.slice(0, -1), // Send history without the latest user prompt
+                history: chatHistory, 
                 prompt: userPrompt,
             });
 
@@ -962,3 +962,5 @@ export default function AssistantPage() {
         </Suspense>
     );
 }
+
+    
