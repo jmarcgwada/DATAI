@@ -180,7 +180,10 @@ function AssistantPageContent() {
 
         if (autoCopyEnabled) {
             navigator.clipboard.writeText(newText);
-            toast({ title: "Copié dans le presse-papiers" });
+            // Use setTimeout to avoid state update during render
+            setTimeout(() => {
+              toast({ title: "Copié dans le presse-papiers" });
+            }, 0);
         }
 
         return newText;
@@ -764,5 +767,3 @@ export default function AssistantPage() {
         </Suspense>
     );
 }
-
-    
