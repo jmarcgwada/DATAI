@@ -9,7 +9,7 @@ import type {
 } from "@/components/ui/toast"
 
 const TOAST_LIMIT = 1
-const TOAST_REMOVE_DELAY = 1000 // 1 second
+const TOAST_REMOVE_DELAY = 604800000; // 7 days in milliseconds
 
 type ToasterToast = ToastProps & {
   id: string
@@ -94,7 +94,7 @@ export const reducer = (state: State, action: Action): State => {
       const { toastId } = action
       
       const toast = state.toasts.find((t) => t.id === toastId);
-      const duration = toast?.duration || TOAST_REMOVE_DELAY;
+      const duration = toast?.duration || 5000; // Use a 5s fallback for dismiss
 
       // ! Side effects ! - This could be extracted into a dismissToast() action,
       // but I'll keep it here for simplicity
@@ -102,7 +102,7 @@ export const reducer = (state: State, action: Action): State => {
         addToRemoveQueue(toastId, duration)
       } else {
         state.toasts.forEach((t) => {
-          addToRemoveQueue(t.id, t.duration || TOAST_REMOVE_DELAY)
+          addToRemoveQueue(t.id, t.duration || 5000)
         })
       }
 
