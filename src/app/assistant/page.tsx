@@ -137,27 +137,41 @@ function AssistantPageContent() {
         description: 'Le mode de transcription a été modifié, le micro a été coupé.',
       });
     }
-    // We only want this effect to run when concatenationMode changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [concatenationMode]);
-
-  const insertTextAtCursor = (textToInsert: string) => {
+  
+  const insertTextAtCursor = useCallback((textToInsert: string) => {
     const textarea = textareaRef.current;
     if (!textarea) return;
 
     const start = textarea.selectionStart;
     const end = textarea.selectionEnd;
-    const currentText = textarea.value;
+    
+    setTranscription(currentText => {
+      let textWithConditionalSpace = textToInsert;
 
-    const newText = currentText.substring(0, start) + textToInsert + currentText.substring(end);
-    
-    setTranscription(newText);
-    
-    // Move cursor to the end of the inserted text
-    setTimeout(() => {
-      textarea.selectionStart = textarea.selectionEnd = start + textToInsert.length;
-    }, 0);
-  };
+      // If there is no selection, check if we need to add a space
+      if (start === end) {
+        const prevChar = currentText[start - 1];
+        if (prevChar && prevChar !== ' ' && prevChar !== '\n') {
+          textWithConditionalSpace = ' ' + textToInsert;
+        }
+      }
+      
+      const newText = currentText.substring(0, start) + textWithConditionalSpace + currentText.substring(end);
+      
+      // Schedule cursor update after state has been set
+      setTimeout(() => {
+          if(textareaRef.current) {
+            const newCursorPosition = start + textWithConditionalSpace.length;
+            textareaRef.current.selectionStart = newCursorPosition;
+            textareaRef.current.selectionEnd = newCursorPosition;
+          }
+      }, 0);
+
+      return newText;
+    });
+  }, []);
 
 
   useEffect(() => {
@@ -220,7 +234,7 @@ function AssistantPageContent() {
         });
       }
     }
-  }, [isLiveTranscription, toast]);
+  }, [isLiveTranscription, toast, insertTextAtCursor]);
 
   const handleMicClick = () => {
     const recognition = recognitionRef.current;
@@ -523,7 +537,7 @@ function AssistantPageContent() {
           <Card>
             <CardContent className="pt-6 space-y-4">
               <div className="flex flex-wrap items-center gap-4">
-                <div className="flex items-center space-x-2">
+                 <div className="flex items-center space-x-2">
                   <Switch
                     id="live-transcription"
                     checked={isLiveTranscription}
@@ -531,6 +545,23 @@ function AssistantPageContent() {
                     disabled={!isApiAvailable}
                   />
                   <Label htmlFor="live-transcription">Transc. directe</Label>
+                </div>
+                 <div className="flex items-center gap-2">
+                    <Label className="text-sm font-medium">Ajouter à la suite :</Label>
+                    <Button
+                        variant={concatenationMode === 'space' ? 'secondary' : 'outline'}
+                        size="sm"
+                        onClick={() => setConcatenationMode('space')}
+                    >
+                        Avec un espace
+                    </Button>
+                    <Button
+                        variant={concatenationMode === 'newline' ? 'secondary' : 'outline'}
+                        size="sm"
+                        onClick={() => setConcatenationMode('newline')}
+                    >
+                        À la ligne
+                    </Button>
                 </div>
                 <div className="flex flex-wrap gap-2">
                   <Button variant="outline" onClick={openAnalysisModal} disabled={!transcription.trim() || analyzingTasks.length > 0}><Sparkles className="mr-2 h-4 w-4" />Analyse IA</Button>
