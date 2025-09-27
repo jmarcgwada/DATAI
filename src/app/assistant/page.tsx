@@ -39,7 +39,7 @@ import { analyzeNote } from './actions';
 import { continueChat } from './chat-actions';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { NotesManager } from './notes-manager';
-import type { ChatMessage } from '@/ai/flows/chat';
+import type { ChatMessage } from './chat-types';
 import { cn } from '@/lib/utils';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 

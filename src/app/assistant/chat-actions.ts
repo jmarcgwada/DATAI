@@ -2,9 +2,9 @@
 
 import {
   continueChat as continueChatFlow,
-  type ChatInput,
-  type ChatOutput,
 } from '@/ai/flows/chat';
+import type {ChatInput, ChatOutput} from './chat-types';
+
 
 export async function continueChat(input: ChatInput): Promise<ChatOutput> {
   if (!input.prompt) {
