@@ -6,12 +6,13 @@ import { analyzeNote } from '@/app/assistant/actions';
 import type { AnalyzeTextOutput } from '@/ai/flows/analyze-text-file';
 import type { GenerateProjectPromptOutput } from '@/ai/flows/generate-project-prompt';
 import { CodeBlock } from '@/components/ui/code-block';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { Loader2, FileUp, FileText, PlusCircle, MinusCircle, ChevronDown, Copy, Check, Star, BrainCircuit, Trash2, FileEdit, ArrowUp, CaseUpper, Wand2 } from 'lucide-react';
+import { Loader2, FileUp, FileText, PlusCircle, MinusCircle, ChevronDown, Copy, Check, Star, BrainCircuit, Trash2, FileEdit, ArrowUp, CaseUpper, Wand2, Info } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -24,7 +25,7 @@ import {
 } from '@/components/ui/select';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { cn } from '@/lib/utils';
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { Tooltip, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import Link from 'next/link';
 import {
   AlertDialog,
@@ -63,6 +64,9 @@ export type Message = {
   favorited: boolean;
   checked?: boolean; // For checkbox state
 };
+
+// Check for API key availability
+const isApiKeyMissing = !process.env.NEXT_PUBLIC_GEMINI_API_KEY;
 
 
 // Helper to parse messages from a text file
@@ -491,9 +495,15 @@ export default function FileAnalyzerPage() {
     const numberMatch = !isNaN(messageNumber) && messageNumber >= min && messageNumber <= max;
     if(!numberMatch) return false;
 
-    return textFilters.every(filter => {
-        if (filter.value.trim() === '') return true;
-        const hasText = message.content.toLowerCase().includes(filter.value.toLowerCase());
+    return textFilters.every((filter, index) => {
+        const value = filter.value.trim();
+        // For the first filter, only apply if length is >= 3
+        if (index === 0 && value.length > 0 && value.length < 3) {
+            return true; 
+        }
+        if (value === '') return true;
+        
+        const hasText = message.content.toLowerCase().includes(value.toLowerCase());
         return filter.mode === 'contains' ? hasText : !hasText;
     });
   });
@@ -511,6 +521,15 @@ export default function FileAnalyzerPage() {
 
   return (
     <div className="w-full space-y-8">
+      {isApiKeyMissing && (
+        <Alert variant="destructive">
+          <Info className="h-4 w-4" />
+          <AlertTitle>Clé API manquante</AlertTitle>
+          <AlertDescription>
+            Les fonctionnalités d'IA sont désactivées. Veuillez fournir une clé API Gemini pour les activer.
+          </AlertDescription>
+        </Alert>
+      )}
       <div className="flex justify-between items-center">
         <p className="text-muted-foreground">Importez, filtrez et analysez vos conversations.</p>
         <div className="flex items-center gap-2">
@@ -595,7 +614,7 @@ export default function FileAnalyzerPage() {
                         <Button onClick={handleCopySelection} disabled={!isSomeChecked} variant="secondary">
                            <Copy className="mr-2 h-4 w-4" /> Copier la sélection
                         </Button>
-                        <Button onClick={handleAnalysis} disabled={pending || !isSomeChecked} size="lg">
+                        <Button onClick={handleAnalysis} disabled={pending || !isSomeChecked || isApiKeyMissing} size="lg">
                             {pending ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : "Analyser la sélection"}
                         </Button>
                     </div>
@@ -711,7 +730,7 @@ export default function FileAnalyzerPage() {
                                   variant="ghost"
                                   size="icon"
                                   onClick={() => handleGenerateTitle(message.id, message.content)}
-                                  disabled={generatingTitleId === message.id}
+                                  disabled={generatingTitleId === message.id || isApiKeyMissing}
                                 >
                                   {generatingTitleId === message.id ? (
                                     <Loader2 className="h-4 w-4 animate-spin" />
@@ -784,7 +803,7 @@ export default function FileAnalyzerPage() {
             </ScrollArea>
           </div>
           <DialogFooter className="sm:justify-between">
-            <Button onClick={handleGeneratePrompt} disabled={isGeneratingPrompt}>
+            <Button onClick={handleGeneratePrompt} disabled={isGeneratingPrompt || isApiKeyMissing}>
               {isGeneratingPrompt ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Wand2 className="mr-2 h-4 w-4" />}
               Générer un prompt
             </Button>
