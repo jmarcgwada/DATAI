@@ -11,18 +11,17 @@ L'application doit être entièrement en français (textes de l'interface, messa
 ## Spécifications Générales
 
 - **Stack Technique** : Next.js (App Router), React, TypeScript, ShadCN pour les composants UI, Tailwind CSS pour le style, Lucide React pour les icônes, et Genkit pour les fonctionnalités d'IA.
-- **Persistance des données** : Les données utilisateur (messages, notes, filtres) doivent être sauvegardées dans le \`localStorage\` du navigateur.
+- **Persistance des données** : Les données utilisateur (messages, notes, filtres) doivent être sauvegardées dans le \`localStorage\` du navigateur. Il n'y a pas de base de données externe.
 - **Qualité du code** : Le code doit être propre, bien organisé, et utiliser les hooks de React (useState, useEffect, useRef, useCallback). Les composants doivent être fonctionnels.
 - **Gestion des erreurs** : Utilisez des blocs try/catch pour les appels asynchrones (API, IA) et des composants d'alerte pour informer l'utilisateur.
 - **Notifications (Toasts)** : Les notifications doivent être complètement désactivées. Le système de toast ne doit produire aucun affichage visible.
 
 ## Structure de l'Application
 
-L'application se compose de 4 pages principales :
+L'application se compose de 3 pages principales :
 1.  \`/analyzer\` : Un outil pour importer, visualiser, filtrer et analyser des conversations.
 2.  \`/assistant\` : Un assistant de prise de notes avec transcription vocale et analyse IA.
 3.  \`/notes\` : Un gestionnaire pour visualiser et gérer les notes sauvegardées.
-4.  \`/restaurant\` : Une page de gestion de plan de tables pour un restaurant utilisant Firestore (cette page est distincte du reste de l'application).
 
 L'application redirige par défaut de la racine \`/\` vers \`/analyzer\`.
 
@@ -108,7 +107,6 @@ Cette page est un outil de prise de notes avancé.
     -   Bouton "Enregistrer" / "Mettre à jour" :
         -   Si la note est nouvelle, il appelle le flow \`analyzeNote\` pour générer un titre, puis sauvegarde la note (ID, titre, contenu, date) dans le \`localStorage\` sous la clé \`saved_notes\`.
         -   Si c'est une note existante, il met à jour le contenu et le titre dans le \`localStorage\`.
-    -   **Copie automatique (Switch)** : Si activé, le contenu entier de la zone de texte est copié dans le presse-papiers à chaque modification. Cette opération ne doit se faire que si la page est active (\`document.hasFocus()\`).
 -   **Actions sur le texte** :
     -   Boutons pour "Copier" (la sélection ou tout le texte), "Couper", et "Effacer".
 
@@ -126,24 +124,6 @@ Cette page permet de gérer les notes créées depuis l'assistant.
         -   Bouton "Éditer" : Redirige vers la page \`/assistant\` en chargeant la note sélectionnée.
         -   Bouton "Supprimer" : Supprime la note du \`localStorage\` après une confirmation.
     -   Bouton "Créer une nouvelle note" qui redirige vers la page \`/assistant\`.
-
-### Page 4 : Gestion Restaurant (\`/restaurant\`)
-
-Cette page est une application distincte utilisant **Firebase Firestore**.
-
--   **Configuration Firebase** : Assurez-vous qu'un fichier de configuration Firebase est présent et utilisé pour initialiser Firestore.
--   **Modèle de données (Firestore)** :
-    -   Collection : \`companies/{companyId}/tables\`
-    -   Document de table : \`{ id, name, seats, status, lockedBy, lockedUntil, createdAt }\`
-    -   \`status\` peut être 'available', 'occupied', ou 'locked'.
--   **Fonctionnalités** :
-    -   **Affichage en temps réel** : La page écoute les changements dans la collection de tables sur Firestore en utilisant \`onSnapshot\` et met à jour l'interface en temps réel.
-    -   Les tables sont affichées sous forme de cartes dans une grille. La couleur des cartes change en fonction du statut : vert pour 'available', rouge pour 'occupied', jaune pour 'locked'.
-    -   **Ajout de table** : Un bouton ouvre une modale pour ajouter une nouvelle table avec un nom et un nombre de places.
-    -   **Actions sur une table** :
-        -   **Verrouillage** : Une icône de cadenas sur chaque carte permet à un utilisateur de verrouiller/déverrouiller une table. Le verrouillage définit le statut à 'locked', stocke le nom de l'utilisateur (\`lockedBy\`) et une date d'expiration (\`lockedUntil\`). Seul l'utilisateur qui a verrouillé la table peut la déverrouiller. Une table verrouillée par un autre utilisateur est visuellement bloquée et non cliquable.
-        -   **Suppression** : Une icône poubelle permet de supprimer une table de Firestore.
-    -   Cliquer sur une table non verrouillée par un autre utilisateur est possible (dans une future version, cela mènerait à la prise de commande). La distinction entre 'occupée' et 'verrouillée' est importante : 'occupée' reste cliquable, 'verrouillée' par un autre ne l'est pas.
 
 Vous devez maintenant implémenter ce projet en créant tous les fichiers, composants et logiques décrits ci-dessus.
 `;
