@@ -43,7 +43,7 @@ The prompt must be in French and include the following sections:
 2.  **Project Summary:** A brief overview of the project's purpose and main functionality.
 3.  **Key Features:** A bulleted list of the essential features to be implemented.
 4.  **Target Audience:** A description of the intended users.
-5.  **Technical Stack:** Specify Next.js, React, ShadCN, Tailwind CSS, and Firebase.
+5.  **Technical Stack:** Specify Next.js, React, ShadCN, Tailwind CSS, and Genkit.
 6.  **Implementation Steps:** A clear, step-by-step guide for the AI to follow. Be specific about pages, components, and logic.
 
 Make the prompt clear, actionable, and ready to be used in Firebase Studio.
