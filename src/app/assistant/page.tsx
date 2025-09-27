@@ -122,11 +122,19 @@ function AssistantPageContent() {
     setTranscription(currentText => {
       // Rule 1: If text is selected, replace it.
       if (start !== end) {
-        const newText = currentText.substring(0, start) + textToInsert + currentText.substring(end);
+        let textWithSuffix = textToInsert;
+        const selectedText = currentText.substring(start, end);
+
+        // If the original selection ended with a space, preserve it.
+        if (selectedText.endsWith(' ')) {
+            textWithSuffix += ' ';
+        }
+
+        const newText = currentText.substring(0, start) + textWithSuffix + currentText.substring(end);
         // Schedule cursor update
         setTimeout(() => {
           if (textareaRef.current) {
-            const newCursorPosition = start + textToInsert.length;
+            const newCursorPosition = start + textWithSuffix.length;
             textareaRef.current.selectionStart = newCursorPosition;
             textareaRef.current.selectionEnd = newCursorPosition;
           }
