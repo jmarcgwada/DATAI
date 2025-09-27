@@ -145,16 +145,17 @@ function AssistantChat() {
         if (!userPrompt.trim()) return;
 
         const newUserMessage: ChatMessage = { role: 'user', content: userPrompt };
-        const newHistory = [...chatHistory, newUserMessage];
+        const currentChatHistory = [...chatHistory];
         
-        setChatHistory(newHistory);
+        setChatHistory(prev => [...prev, newUserMessage]);
+        const currentPrompt = userPrompt;
         setUserPrompt('');
         setIsLoading(true);
 
         try {
             const response = await continueChat({
-                history: chatHistory, 
-                prompt: userPrompt,
+                history: currentChatHistory, 
+                prompt: currentPrompt,
             });
 
             const modelMessage: ChatMessage = { role: 'model', content: response.content };
