@@ -128,6 +128,19 @@ function AssistantPageContent() {
     localStorage.setItem('assistant_concatenation_mode', concatenationMode);
   }, [concatenationMode]);
 
+  // Stop recording if concatenationMode changes while recording
+  useEffect(() => {
+    if (isRecording) {
+      recognitionRef.current?.stop();
+      toast({
+        title: 'Microphone arrêté',
+        description: 'Le mode de transcription a été modifié, le micro a été coupé.',
+      });
+    }
+    // We only want this effect to run when concatenationMode changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [concatenationMode]);
+
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -175,7 +188,9 @@ function AssistantPageContent() {
           setInputText(interimTranscript);
           if (finalTranscript) {
              setTranscription(prev => {
-                const separator = concatenationMode === 'newline' ? '\n' : ' ';
+                // Use a callback to ensure we get the latest concatenationMode
+                const currentMode = (localStorage.getItem('assistant_concatenation_mode') as ConcatenationMode) || 'newline';
+                const separator = currentMode === 'newline' ? '\n' : ' ';
                 return prev ? `${prev}${separator}${finalTranscript.trim()}` : finalTranscript.trim();
              });
              setInputText('');
@@ -192,7 +207,7 @@ function AssistantPageContent() {
         });
       }
     }
-  }, [isLiveTranscription, toast, concatenationMode]);
+  }, [isLiveTranscription, toast]);
 
   const handleMicClick = () => {
     const recognition = recognitionRef.current;
