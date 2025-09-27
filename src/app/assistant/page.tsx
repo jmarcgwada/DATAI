@@ -120,22 +120,41 @@ function AssistantPageContent() {
     const end = textarea.selectionEnd;
     
     setTranscription(currentText => {
-      let textWithConditionalSpace = textToInsert;
+      // Rule 1: If text is selected, replace it.
+      if (start !== end) {
+        const newText = currentText.substring(0, start) + textToInsert + currentText.substring(end);
+        // Schedule cursor update
+        setTimeout(() => {
+          if (textareaRef.current) {
+            const newCursorPosition = start + textToInsert.length;
+            textareaRef.current.selectionStart = newCursorPosition;
+            textareaRef.current.selectionEnd = newCursorPosition;
+          }
+        }, 0);
+        return newText;
+      }
 
-      // If there is no selection, check if we need to add spaces
-      if (start === end) {
-        const prevChar = currentText[start - 1];
-        if (prevChar && prevChar !== ' ' && prevChar !== '\n') {
-          textWithConditionalSpace = ' ' + textToInsert + ' ';
-        }
+      // Rule 2: If no text is selected, insert at cursor with conditional spacing.
+      let textWithSpaces = textToInsert;
+      const prevChar = currentText[start - 1];
+      const nextChar = currentText[start];
+      
+      // Add space before if needed
+      if (prevChar && !/\s/.test(prevChar)) {
+        textWithSpaces = ' ' + textWithSpaces;
       }
       
-      const newText = currentText.substring(0, start) + textWithConditionalSpace + currentText.substring(end);
+      // Add space after if needed
+      if (nextChar && !/\s/.test(nextChar)) {
+          textWithSpaces = textWithSpaces + ' ';
+      }
+
+      const newText = currentText.substring(0, start) + textWithSpaces + currentText.substring(start);
       
       // Schedule cursor update after state has been set
       setTimeout(() => {
           if(textareaRef.current) {
-            const newCursorPosition = start + textWithConditionalSpace.length;
+            const newCursorPosition = start + textWithSpaces.length;
             textareaRef.current.selectionStart = newCursorPosition;
             textareaRef.current.selectionEnd = newCursorPosition;
           }
@@ -714,10 +733,3 @@ export default function AssistantPage() {
         </Suspense>
     );
 }
-
-    
-
-    
-
-
-
