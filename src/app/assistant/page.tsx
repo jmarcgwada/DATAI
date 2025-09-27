@@ -179,11 +179,13 @@ function AssistantPageContent() {
         }
 
         if (autoCopyEnabled) {
+          if (document.hasFocus()) {
             navigator.clipboard.writeText(newText);
             // Use setTimeout to avoid state update during render
             setTimeout(() => {
               toast({ title: "Copié dans le presse-papiers" });
             }, 0);
+          }
         }
 
         return newText;
