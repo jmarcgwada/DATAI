@@ -38,6 +38,13 @@ import type { AnalyzeNoteOutput, AnalyzeNoteTask } from '@/ai/flows/analyze-note
 import { analyzeNote } from './actions';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { NotesManager } from './notes-manager';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 
 
 // Déclaration pour l'API SpeechRecognition qui peut ne pas être dans les types standard
@@ -52,6 +59,8 @@ type SelectionMenu = {
     visible: boolean;
 };
 
+type ConcatenationMode = 'newline' | 'space';
+
 
 function AssistantPageContent() {
   const router = useRouter();
@@ -62,6 +71,7 @@ function AssistantPageContent() {
   const [transcription, setTranscription] = useState('');
   const [inputText, setInputText] = useState('');
   const [isLiveTranscription, setIsLiveTranscription] = useState(false);
+  const [concatenationMode, setConcatenationMode] = useState<ConcatenationMode>('newline');
   const [isRecording, setIsRecording] = useState(false);
   const [isApiAvailable, setIsApiAvailable] = useState(false);
   const [hasCopied, setHasCopied] = useState(false);
@@ -102,17 +112,25 @@ function AssistantPageContent() {
     }
   }, [noteId, noteContentFromQuery, router, toast]);
   
-  // Load and save live transcription preference
+  // Load and save preferences from localStorage
   useEffect(() => {
-    const savedPreference = localStorage.getItem('assistant_live_transcription_enabled');
-    if (savedPreference !== null) {
-      setIsLiveTranscription(JSON.parse(savedPreference));
+    const savedLivePref = localStorage.getItem('assistant_live_transcription_enabled');
+    if (savedLivePref !== null) {
+      setIsLiveTranscription(JSON.parse(savedLivePref));
+    }
+    const savedConcatMode = localStorage.getItem('assistant_concatenation_mode');
+    if (savedConcatMode === 'space' || savedConcatMode === 'newline') {
+      setConcatenationMode(savedConcatMode);
     }
   }, []);
 
   useEffect(() => {
     localStorage.setItem('assistant_live_transcription_enabled', JSON.stringify(isLiveTranscription));
   }, [isLiveTranscription]);
+  
+  useEffect(() => {
+    localStorage.setItem('assistant_concatenation_mode', concatenationMode);
+  }, [concatenationMode]);
 
 
   useEffect(() => {
@@ -160,7 +178,8 @@ function AssistantPageContent() {
           }
           setInputText(interimTranscript);
           if (finalTranscript) {
-             setTranscription(prev => prev ? `${prev}\n${finalTranscript.trim()}` : finalTranscript.trim());
+             const separator = concatenationMode === 'newline' ? '\n' : ' ';
+             setTranscription(prev => prev ? `${prev}${separator}${finalTranscript.trim()}` : finalTranscript.trim());
              setInputText('');
           }
         };
@@ -175,7 +194,7 @@ function AssistantPageContent() {
         });
       }
     }
-  }, [isLiveTranscription, toast]);
+  }, [isLiveTranscription, toast, concatenationMode]);
 
     const handleTextSelection = () => {
         const textarea = textareaRef.current;
@@ -215,7 +234,8 @@ function AssistantPageContent() {
 
   const handleSendText = () => {
     if(inputText.trim()) {
-        setTranscription(prev => prev ? `${prev}\n${inputText.trim()}` : inputText.trim());
+        const separator = concatenationMode === 'newline' ? '\n' : ' ';
+        setTranscription(prev => prev ? `${prev}${separator}${inputText.trim()}` : inputText.trim());
         setInputText('');
     }
   };
@@ -493,6 +513,18 @@ function AssistantPageContent() {
                     disabled={!isApiAvailable}
                   />
                   <Label htmlFor="live-transcription">Transc. directe</Label>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Label htmlFor="concatenation-mode" className="text-sm font-medium">Ajouter à la suite</Label>
+                  <Select value={concatenationMode} onValueChange={(value: ConcatenationMode) => setConcatenationMode(value)}>
+                      <SelectTrigger className="w-[150px]" id="concatenation-mode">
+                          <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                          <SelectItem value="newline">À la ligne</SelectItem>
+                          <SelectItem value="space">Avec un espace</SelectItem>
+                      </SelectContent>
+                  </Select>
                 </div>
                 <div className="flex flex-wrap gap-2">
                   <Button variant="outline" onClick={openAnalysisModal} disabled={!transcription.trim() || analyzingTasks.length > 0}><Sparkles className="mr-2 h-4 w-4" />Analyse IA</Button>
