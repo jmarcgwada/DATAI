@@ -174,8 +174,10 @@ function AssistantPageContent() {
           }
           setInputText(interimTranscript);
           if (finalTranscript) {
-             const separator = concatenationMode === 'newline' ? '\n' : ' ';
-             setTranscription(prev => prev ? `${prev}${separator}${finalTranscript.trim()}` : finalTranscript.trim());
+             setTranscription(prev => {
+                const separator = concatenationMode === 'newline' ? '\n' : ' ';
+                return prev ? `${prev}${separator}${finalTranscript.trim()}` : finalTranscript.trim();
+             });
              setInputText('');
           }
         };
