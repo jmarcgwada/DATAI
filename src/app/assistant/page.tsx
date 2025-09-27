@@ -217,9 +217,13 @@ function AssistantPageContent() {
               interimTranscript += event.results[i][0].transcript;
             }
           }
-          setInputText(interimTranscript);
-          if (finalTranscript) {
-             insertTextAtCursor(finalTranscript.trim());
+
+          const correctedFinalTranscript = finalTranscript.replace(/\bcommode\b/gi, 'commande');
+          const correctedInterimTranscript = interimTranscript.replace(/\bcommode\b/gi, 'commande');
+          
+          setInputText(correctedInterimTranscript);
+          if (correctedFinalTranscript) {
+             insertTextAtCursor(correctedFinalTranscript.trim());
              setInputText('');
           }
         };
@@ -759,3 +763,4 @@ export default function AssistantPage() {
     
 
     
+
