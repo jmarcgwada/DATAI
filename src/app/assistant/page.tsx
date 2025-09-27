@@ -56,10 +56,6 @@ declare global {
   }
 }
 
-type SelectionMenu = {
-    visible: boolean;
-};
-
 type ConcatenationMode = 'newline' | 'space';
 
 
@@ -84,7 +80,6 @@ function AssistantPageContent() {
   const [analyzingTasks, setAnalyzingTasks] = useState<AnalyzeNoteTask[]>([]);
   const [copiedStates, setCopiedStates] = useState({ title: false, corrected: false, summary: false, details: false });
 
-  const [selectionMenu, setSelectionMenu] = useState<SelectionMenu>({ visible: false });
   const [isNotesManagerOpen, setIsNotesManagerOpen] = useState(false);
   const [currentNoteId, setCurrentNoteId] = useState<string | null>(null);
 
@@ -197,30 +192,6 @@ function AssistantPageContent() {
     }
   }, [isLiveTranscription, toast, concatenationMode]);
 
-    const handleTextSelection = () => {
-        const textarea = textareaRef.current;
-        if (!textarea) return;
-
-        const { selectionStart, selectionEnd } = textarea;
-        const hasSelection = selectionEnd - selectionStart > 0;
-
-        setSelectionMenu({ visible: hasSelection });
-    };
-    
-    // Hide menu when clicking away
-    useEffect(() => {
-        const handleClickOutside = (event: MouseEvent) => {
-            if (textareaRef.current && !textareaRef.current.contains(event.target as Node)) {
-                 setSelectionMenu({ visible: false });
-            }
-        };
-        document.addEventListener('mousedown', handleClickOutside);
-        return () => {
-            document.removeEventListener('mousedown', handleClickOutside);
-        };
-    }, []);
-
-
   const handleMicClick = () => {
     const recognition = recognitionRef.current;
     if (!recognition) return;
@@ -269,7 +240,6 @@ function AssistantPageContent() {
 
     navigator.clipboard.writeText(textToCopy);
     setHasCopied(true);
-    setSelectionMenu({ visible: false });
     setTimeout(() => setHasCopied(false), 2000);
   };
 
@@ -297,7 +267,6 @@ function AssistantPageContent() {
     }
     
     toast({ title: 'Coupé !', description: 'Le texte a été copié et effacé.' });
-    setSelectionMenu({ visible: false });
   };
 
   const handleClearText = () => {
@@ -553,21 +522,10 @@ function AssistantPageContent() {
                 </div>
               </div>
                <div className="relative">
-                {selectionMenu.visible && (
-                    <div
-                        className="selection-menu absolute z-10"
-                        style={{ top: '-3rem', left: '50%' }}
-                    >
-                        <Button variant="ghost" size="sm" onClick={handleMainCopy}><Copy className="mr-2 h-4 w-4" />Copier</Button>
-                        <Button variant="ghost" size="sm" onClick={handleCutText}><Scissors className="mr-2 h-4 w-4" />Couper</Button>
-                    </div>
-                )}
                 <Textarea
                     ref={textareaRef}
                     value={transcription}
                     onChange={(e) => setTranscription(e.target.value)}
-                    onMouseUp={handleTextSelection}
-                    onSelect={handleTextSelection}
                     placeholder="La transcription de votre mémo vocal ou votre texte apparaîtra ici..."
                     className="min-h-[300px] text-base"
                 />

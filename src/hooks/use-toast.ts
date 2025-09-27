@@ -9,7 +9,7 @@ import type {
 } from "@/components/ui/toast"
 
 const TOAST_LIMIT = 1
-const TOAST_REMOVE_DELAY = 4000 // 4 seconds
+const TOAST_REMOVE_DELAY = 2000 // 2 seconds
 
 type ToasterToast = ToastProps & {
   id: string
@@ -161,7 +161,7 @@ function toast({ ...props }: Toast) {
       ...props,
       id,
       open: true,
-      duration: props.duration || (props.variant === 'destructive' ? 8000 : TOAST_REMOVE_DELAY),
+      duration: props.duration || (props.variant === 'destructive' ? 4000 : TOAST_REMOVE_DELAY),
       onOpenChange: (open) => {
         if (!open) dismiss()
       },
