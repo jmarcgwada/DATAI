@@ -16,6 +16,7 @@ import * as path from 'path';
 const IGNORE_LIST = [
   'node_modules',
   '.next',
+  'next-env.d.ts',
   '.DS_Store',
   'package-lock.json',
   'apphosting.yaml',
@@ -25,13 +26,12 @@ const IGNORE_LIST = [
   'tsconfig.json',
   'tailwind.config.ts',
   'next.config.ts',
+  'postcss.config.js',
   'src/app/prompt',
   'src/ai/flows/generate-master-prompt.ts',
   'src/lib/placeholder-images.json',
-  'src/components/ui/sidebar.tsx', // Example of a complex/irrelevant component
-  'src/components/ui/chart.tsx',
-  'src/components/ui/calendar.tsx',
-  'src/components/ui/carousel.tsx'
+  'src/components/ui', // Ignore all shadcn components
+  'src/hooks'
 ];
 
 
@@ -57,8 +57,13 @@ async function getProjectFiles(dir: string, basePath = ''): Promise<{ path: stri
       if (dirent.isDirectory()) {
         return getProjectFiles(res, relativePath);
       } else {
-        const content = await fs.readFile(res, 'utf-8');
-        return [{ path: relativePath, content }];
+        try {
+            const content = await fs.readFile(res, 'utf-8');
+            return [{ path: relativePath, content }];
+        } catch (error) {
+            console.warn(`Could not read file ${res}, skipping.`)
+            return [];
+        }
       }
     })
   );
@@ -93,16 +98,16 @@ const prompt = ai.definePrompt({
 Based on the following concatenated source code files, generate a single, exhaustive, and structured prompt that an AI could use to recreate this project from scratch.
 
 The prompt must be in French and include the following sections, derived from the provided code:
-1.  **Spécifications Générales**: Describe the core principles of the app. Mention the tech stack (Next.js, React, ShadCN, Genkit), the data persistence strategy (localStorage), and any global rules like error handling or notification behavior.
+1.  **Spécifications Générales**: Describe the core principles of the app. Mention the tech stack (Next.js, React, ShadCN, Genkit), the data persistence strategy (localStorage), and any global rules like error handling or notification behavior (e.g., notifications are globally disabled).
 2.  **Structure de l'Application**: Give a high-level overview of the main pages (routes) of the application.
 3.  **Fichiers d'IA (Genkit Flows)**: For each Genkit flow file, describe its purpose, its main exported function, its input schema, and its output schema. Detail the logic inside the prompt if relevant.
 4.  **Pages Détaillées**: For each page component (e.g., /analyzer, /assistant, /notes), provide a very detailed breakdown of its functionality:
     -   **Rôle**: What is the purpose of the page?
     -   **État (State)**: List the key state variables (useState) and references (useRef) and explain their purpose.
-    -   **Fonctionnalités Clés**: Describe every feature, user interaction (button clicks, file imports, filtering), and side effect (useEffect hooks). Be very specific about the logic (e.g., how messages are parsed, how filters are applied, how text is inserted at the cursor).
+    -   **Fonctionnalités Clés**: Describe every feature, user interaction (button clicks, file imports, filtering), and side effect (useEffect hooks). Be very specific about the logic (e.g., how messages are parsed, how filters are applied, how text is inserted at the cursor, how notes are saved).
     -   **Composants UI**: Mention the main ShadCN components used on the page.
 
-Your final output must be a single string in the 'prompt' field. Be as detailed and precise as possible to ensure a faithful reproduction of the project.
+Your final output must be a single string in the 'prompt' field. Be as detailed and precise as possible to ensure a faithful reproduction of the project. The language of the entire output must be French.
 
 Project files content:
 ---
