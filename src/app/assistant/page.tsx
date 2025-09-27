@@ -59,6 +59,61 @@ function AssistantChat() {
     const scrollAreaRef = useRef<HTMLDivElement>(null);
     const { toast } = useToast();
 
+    // Speech Recognition states
+    const [isRecording, setIsRecording] = useState(false);
+    const [isApiAvailable, setIsApiAvailable] = useState(false);
+    const recognitionRef = useRef<any>(null);
+
+    // Setup Speech Recognition
+    useEffect(() => {
+        if (typeof window !== 'undefined') {
+            const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (SpeechRecognitionAPI) {
+                setIsApiAvailable(true);
+                const recognition = new SpeechRecognitionAPI();
+                recognition.continuous = true;
+                recognition.interimResults = true;
+                recognition.lang = 'fr-FR';
+
+                recognition.onstart = () => setIsRecording(true);
+                recognition.onend = () => setIsRecording(false);
+                recognition.onerror = (event: any) => {
+                    console.error('Speech recognition error', event.error);
+                    setIsRecording(false);
+                };
+
+                recognition.onresult = (event: any) => {
+                    let interimTranscript = '';
+                    let finalTranscript = '';
+                    for (let i = event.resultIndex; i < event.results.length; ++i) {
+                        if (event.results[i].isFinal) {
+                            finalTranscript += event.results[i][0].transcript;
+                        } else {
+                            interimTranscript += event.results[i][0].transcript;
+                        }
+                    }
+                     setUserPrompt(prev => (finalTranscript ? prev + finalTranscript : interimTranscript));
+                };
+
+                recognitionRef.current = recognition;
+            } else {
+                setIsApiAvailable(false);
+            }
+        }
+    }, []);
+
+    const handleMicClick = () => {
+        const recognition = recognitionRef.current;
+        if (!recognition) return;
+
+        if (isRecording) {
+            recognition.stop();
+        } else {
+            recognition.start();
+        }
+    };
+
+
     // Load history from localStorage
     useEffect(() => {
         try {
@@ -164,10 +219,14 @@ function AssistantChat() {
                         </div>
                     </ScrollArea>
                     <div className="mt-4 flex items-center gap-2">
+                         <Button size="icon" variant={isRecording ? 'destructive' : 'outline'} onClick={handleMicClick} disabled={!isApiAvailable}>
+                            {isRecording ? <MicOff className="h-5 w-5" /> : <Mic className="h-5 w-5" />}
+                            <span className="sr-only">Enregistrer un message</span>
+                        </Button>
                         <Textarea
                             value={userPrompt}
                             onChange={(e) => setUserPrompt(e.target.value)}
-                            placeholder="Écrivez votre message ici..."
+                            placeholder={isRecording ? "En écoute..." : "Écrivez votre message ici..."}
                             className="min-h-0 flex-1 resize-none"
                             rows={1}
                             onKeyDown={(e) => {
@@ -176,14 +235,15 @@ function AssistantChat() {
                                     handleSendMessage();
                                 }
                             }}
+                            disabled={isLoading}
                         />
                         <Button onClick={handleSendMessage} disabled={isLoading || !userPrompt.trim()}>
                             <Send className="mr-2 h-4 w-4" />
                             Envoyer
                         </Button>
-                        <Button onClick={handleClearChat} variant="destructive" disabled={chatHistory.length === 0}>
+                        <Button onClick={handleClearChat} variant="outline" size="icon" disabled={chatHistory.length === 0 || isLoading}>
                             <Trash2 className="h-4 w-4" />
-                            <span className="sr-only">Vider</span>
+                            <span className="sr-only">Vider la conversation</span>
                         </Button>
                     </div>
                 </div>
