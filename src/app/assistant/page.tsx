@@ -78,6 +78,10 @@ function AssistantChat() {
                 recognition.onstart = () => setIsRecording(true);
                 recognition.onend = () => setIsRecording(false);
                 recognition.onerror = (event: any) => {
+                    if (event.error === 'aborted') {
+                        // This is a normal event when the user stops the recording, so we don't log it as an error.
+                        return;
+                    }
                     console.error('Speech recognition error', event.error);
                     setIsRecording(false);
                 };
@@ -145,16 +149,16 @@ function AssistantChat() {
         if (!userPrompt.trim()) return;
 
         const newUserMessage: ChatMessage = { role: 'user', content: userPrompt };
-        const currentChatHistory = [...chatHistory];
+        const currentChatHistory = [...chatHistory, newUserMessage];
         
-        setChatHistory(prev => [...prev, newUserMessage]);
+        setChatHistory(currentChatHistory);
         const currentPrompt = userPrompt;
         setUserPrompt('');
         setIsLoading(true);
 
         try {
             const response = await continueChat({
-                history: currentChatHistory, 
+                history: chatHistory, 
                 prompt: currentPrompt,
             });
 
@@ -416,6 +420,9 @@ function AssistantPageContent() {
         };
 
         recognition.onerror = (event: any) => {
+          if (event.error === 'aborted') {
+            return;
+          }
           setIsRecording(false);
           // toast({
           //   variant: 'destructive',
@@ -963,5 +970,7 @@ export default function AssistantPage() {
         </Suspense>
     );
 }
+
+    
 
     
