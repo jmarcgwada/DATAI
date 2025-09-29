@@ -902,7 +902,7 @@ function AssistantPageContent() {
                                     {copiedStates.title ? <Check className="h-4 w-4 text-green-500" /> : <Copy className="h-4 w-4" />}
                                 </Button>
                             </CardTitle>
-                        </Header>
+                        </CardHeader>
                         <CardContent>
                            <div className="h-48">
                                {isAnalyzing('title') ? (
