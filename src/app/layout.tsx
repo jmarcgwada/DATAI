@@ -21,22 +21,7 @@ export default function RootLayout({
         <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&family=Source+Code+Pro&display=swap" rel="stylesheet" />
       </head>
       <body className="font-body antialiased">
-        <header className="container mx-auto max-w-7xl px-4 py-4 md:py-6">
-            <div className="flex justify-between items-center">
-                <h1 className="text-2xl font-bold">
-                    <Link href="/">Tableau de bord</Link>
-                </h1>
-                <nav className="flex items-center gap-6">
-                    <Link href="/sales" className="text-lg font-medium text-primary hover:underline">
-                        Nombre de ventes
-                    </Link>
-                    <Link href="/revenue" className="text-lg font-medium text-primary hover:underline">
-                        Chiffre d'affaires
-                    </Link>
-                </nav>
-            </div>
-        </header>
-        <main className="container mx-auto max-w-7xl px-4 pb-8 md:pb-12">
+        <main className="container mx-auto max-w-7xl px-4 pb-8 md:pb-12 pt-6">
           {children}
         </main>
         <Toaster />
