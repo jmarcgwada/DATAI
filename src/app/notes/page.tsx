@@ -44,7 +44,7 @@ export default function NotesPage() {
     // Load view mode from localStorage
     const savedViewMode = localStorage.getItem('notes_view_mode');
     if (savedViewMode === 'list' || savedViewMode === 'grid') {
-      setViewMode(savedViewMode);
+      setViewMode(savedViewMode as 'list' | 'grid');
     }
     
     // Load notes from localStorage

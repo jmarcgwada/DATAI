@@ -261,6 +261,7 @@ function AssistantChat() {
 function AssistantPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const noteId = searchParams.get('id');
   const messageId = searchParams.get('message_id');
   const noteContentFromQuery = searchParams.get('note_content');
   
@@ -288,7 +289,17 @@ function AssistantPageContent() {
   const { toast } = useToast();
 
    useEffect(() => {
-    if (messageId) {
+    if (noteId) {
+       setCurrentNoteId(noteId);
+       const storedNotesRaw = localStorage.getItem('saved_notes');
+       if (storedNotesRaw) {
+           const notes = JSON.parse(storedNotesRaw);
+           const noteToLoad = notes.find((n: any) => n.id === noteId);
+           if (noteToLoad) {
+               setTranscription(noteToLoad.content);
+           }
+       }
+    } else if (messageId) {
        const storedMessagesRaw = localStorage.getItem('conversation_messages');
        if (storedMessagesRaw) {
            const messages = JSON.parse(storedMessagesRaw);
@@ -300,7 +311,7 @@ function AssistantPageContent() {
     } else if (noteContentFromQuery) {
         setTranscription(decodeURIComponent(noteContentFromQuery));
     }
-  }, [messageId, noteContentFromQuery, router, toast]);
+  }, [noteId, messageId, noteContentFromQuery, router, toast]);
   
   // Load and save preferences from localStorage
   useEffect(() => {
@@ -970,7 +981,3 @@ export default function AssistantPage() {
         </Suspense>
     );
 }
-
-    
-
-    
