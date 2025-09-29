@@ -24,17 +24,14 @@ export default function RootLayout({
         <header className="container mx-auto max-w-7xl px-4 py-4 md:py-6">
             <div className="flex justify-between items-center">
                 <h1 className="text-2xl font-bold">
-                    <Link href="/">Outils d'analyse</Link>
+                    <Link href="/">Tableau de bord</Link>
                 </h1>
                 <nav className="flex items-center gap-6">
-                    <Link href="/notes" className="text-lg font-medium text-primary hover:underline">
-                        Mes Notes
+                    <Link href="/sales" className="text-lg font-medium text-primary hover:underline">
+                        Nombre de ventes
                     </Link>
-                    <Link href="/assistant" className="text-lg font-medium text-primary hover:underline">
-                        Assistant IA
-                    </Link>
-                    <Link href="/prompt" className="text-lg font-medium text-primary hover:underline">
-                        Prompt Projet
+                    <Link href="/revenue" className="text-lg font-medium text-primary hover:underline">
+                        Chiffre d'affaires
                     </Link>
                 </nav>
             </div>
