@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect, useRef, Suspense, useCallback } from 'react';
@@ -403,7 +404,7 @@ function AssistantPageContent() {
 
         return newText;
     });
-  }, [autoCopyEnabled, toast]);
+  }, [autoCopyEnabled]);
 
 
   useEffect(() => {
@@ -473,7 +474,7 @@ function AssistantPageContent() {
         // });
       }
     }
-  }, [isLiveTranscription, toast, insertTextAtCursor]);
+  }, [isLiveTranscription, insertTextAtCursor]);
 
   const handleMicClick = () => {
     const recognition = recognitionRef.current;
@@ -605,7 +606,7 @@ function AssistantPageContent() {
     } finally {
         setAnalyzingTasks(prev => prev.filter(t => !tasksToRun.includes(t)));
     }
-  }, [transcription, analysisResult.correctedText, toast]);
+  }, [transcription, analysisResult.correctedText]);
 
   const openAnalysisModal = async () => {
     if (!transcription.trim()) {
@@ -743,8 +744,10 @@ function AssistantPageContent() {
     }
   };
   
-  const handleLoadNoteContent = (content: string) => {
-    setTranscription(content);
+  const handleLoadNoteContent = (note: any) => {
+    setTranscription(note.content);
+    setCurrentNoteId(note.id);
+    router.replace(`/assistant?id=${note.id}`, { scroll: false });
     setAnalysisResult({}); // Clear previous analysis results
     setIsNotesManagerOpen(false);
     // toast({
@@ -899,7 +902,7 @@ function AssistantPageContent() {
                                     {copiedStates.title ? <Check className="h-4 w-4 text-green-500" /> : <Copy className="h-4 w-4" />}
                                 </Button>
                             </CardTitle>
-                        </CardHeader>
+                        </Header>
                         <CardContent>
                            <div className="h-48">
                                {isAnalyzing('title') ? (
