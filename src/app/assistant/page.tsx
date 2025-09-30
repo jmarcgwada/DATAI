@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useState, useEffect, useRef, Suspense, useCallback } from 'react';
@@ -497,12 +498,7 @@ function AssistantPageContent() {
   };
   
   const handleCopyToClipboard = (textToCopy: string | undefined, type: 'title' | 'corrected' | 'summary' | 'details') => {
-    if (!textToCopy) {
-        //  toast({
-        //     variant: 'destructive',
-        //     title: 'Rien à copier',
-        //     description: 'Le contenu est vide.',
-        // });
+    if (!textToCopy || !document.hasFocus()) {
         return;
     }
     navigator.clipboard.writeText(textToCopy);
@@ -511,9 +507,10 @@ function AssistantPageContent() {
   }
 
   const handleMainCopy = () => {
+    if (!document.hasFocus()) return;
+
     const textarea = textareaRef.current;
     if (!textarea || !transcription) {
-      // toast({ variant: 'destructive', title: 'Rien à copier' });
       return;
     }
 
@@ -521,7 +518,6 @@ function AssistantPageContent() {
       textarea.value.substring(textarea.selectionStart, textarea.selectionEnd) || transcription;
 
     if (!textToCopy) {
-      // toast({ variant: 'destructive', title: 'Rien à copier' });
       return;
     }
 
@@ -531,9 +527,10 @@ function AssistantPageContent() {
   };
 
   const handleCutText = () => {
+    if (!document.hasFocus()) return;
+    
     const textarea = textareaRef.current;
     if (!textarea || !transcription) {
-      // toast({ variant: 'destructive', title: 'Rien à couper' });
       return;
     }
 
@@ -552,8 +549,6 @@ function AssistantPageContent() {
     } else {
       setTranscription('');
     }
-    
-    // toast({ title: 'Coupé !', description: 'Le texte a été copié et effacé.' });
   };
 
   const handleClearText = () => {
@@ -990,4 +985,5 @@ export default function AssistantPage() {
         </Suspense>
     );
 }
+
 
