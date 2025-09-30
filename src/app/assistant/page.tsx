@@ -5,7 +5,7 @@ import { useState, useEffect, useRef, Suspense, useCallback } from 'react';
 import Link from 'next/link';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
@@ -24,7 +24,8 @@ import {
   ArrowLeft,
   Check,
   CheckCircle,
-  Scissors
+  Scissors,
+  X
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import {
@@ -854,125 +855,130 @@ function AssistantPageContent() {
         </TabsContent>
       </Tabs>
       
-      <Dialog open={isAnalysisModalOpen} onOpenChange={setIsAnalysisModalOpen}>
-        <DialogContent className="max-w-3xl">
-          <DialogHeader>
-            <DialogTitle>Analyse par l'IA</DialogTitle>
-            <DialogDescription>
-              L'IA corrige votre texte puis, à votre demande, peut en générer un titre, un résumé ou une description détaillée.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="py-4">
-              <Tabs value={activeAnalysisTab} onValueChange={handleTabChange} className="w-full">
-                <TabsList className="grid w-full grid-cols-4">
-                  <TabsTrigger value="corrected">Texte Corrigé</TabsTrigger>
-                  <TabsTrigger value="title">Titre</TabsTrigger>
-                  <TabsTrigger value="summary">Résumé</TabsTrigger>
-                  <TabsTrigger value="details">Détails</TabsTrigger>
-                </TabsList>
-                 <TabsContent value="corrected">
-                    <Card>
-                        <CardHeader>
-                            <CardTitle className="text-lg flex items-center justify-between">
-                                Texte Corrigé
-                                <Button size="icon" variant="ghost" onClick={() => handleCopyToClipboard(analysisResult?.correctedText, 'corrected')} disabled={!analysisResult?.correctedText || copiedStates.corrected}>
-                                    {copiedStates.corrected ? <Check className="h-4 w-4 text-green-500" /> : <Copy className="h-4 w-4" />}
-                                </Button>
-                            </CardTitle>
-                        </CardHeader>
-                        <CardContent>
-                            <ScrollArea className="h-48">
-                                {isAnalyzing('correct') ? (
-                                    <div className="flex items-center justify-center h-full text-muted-foreground"> <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Correction en cours...</div>
-                                ) : analysisResult?.correctedText ? (
-                                    <p className="text-sm leading-relaxed whitespace-pre-wrap pr-4">{analysisResult.correctedText}</p>
-                                ) : (
-                                     <div className="flex items-center justify-center h-full text-muted-foreground">Aucune correction disponible.</div>
-                                )}
-                            </ScrollArea>
-                        </CardContent>
-                    </Card>
-                </TabsContent>
-                <TabsContent value="title">
-                    <Card>
-                        <CardHeader>
-                            <CardTitle className="text-lg flex items-center justify-between">
-                                Titre
-                                <Button size="icon" variant="ghost" onClick={() => handleCopyToClipboard(analysisResult?.title, 'title')} disabled={!analysisResult?.title || copiedStates.title}>
-                                    {copiedStates.title ? <Check className="h-4 w-4 text-green-500" /> : <Copy className="h-4 w-4" />}
-                                </Button>
-                            </CardTitle>
-                        </CardHeader>
-                        <CardContent>
-                           <div className="h-48">
-                               {isAnalyzing('title') ? (
-                                    <div className="flex items-center justify-center h-full text-muted-foreground"> <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Génération du titre...</div>
-                               ) : analysisResult?.title ? (
-                                 <p className="font-semibold text-base">{analysisResult.title}</p>
-                               ) : (
-                                  <div className="flex items-center justify-center h-full text-muted-foreground">Cliquez sur l'onglet pour générer le titre.</div>
-                               )}
-                           </div>
-                        </CardContent>
-                    </Card>
-                </TabsContent>
-                <TabsContent value="summary">
-                    <Card>
-                        <CardHeader>
-                            <CardTitle className="text-lg flex items-center justify-between">
-                                Résumé Concis
-                                <Button size="icon" variant="ghost" onClick={() => handleCopyToClipboard(analysisResult?.conciseSummary, 'summary')} disabled={!analysisResult?.conciseSummary || copiedStates.summary}>
-                                    {copiedStates.summary ? <Check className="h-4 w-4 text-green-500" /> : <Copy className="h-4 w-4" />}
-                                </Button>
-                            </CardTitle>
-                        </CardHeader>
-                        <CardContent>
-                           <ScrollArea className="h-48">
-                               {isAnalyzing('summarize') ? (
-                                    <div className="flex items-center justify-center h-full text-muted-foreground"> <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Génération du résumé...</div>
-                               ) : analysisResult?.conciseSummary ? (
-                                <p className="text-sm leading-relaxed whitespace-pre-wrap pr_4">{analysisResult.conciseSummary}</p>
-                               ) : (
-                                  <div className="flex items-center justify-center h-full text-muted-foreground">Cliquez sur l'onglet pour générer le résumé.</div>
-                               )}
-                           </ScrollArea>
-                        </CardContent>
-                    </Card>
-                </TabsContent>
-                <TabsContent value="details">
-                    <Card>
-                        <CardHeader>
-                            <CardTitle className="text-lg flex items-center justify-between">
-                                Descriptif Détaillé
-                                <Button size="icon" variant="ghost" onClick={() => handleCopyToClipboard(analysisResult?.detailedDescription, 'details')} disabled={!analysisResult?.detailedDescription || copiedStates.details}>
-                                    {copiedStates.details ? <Check className="h-4 w-4 text-green-500" /> : <Copy className="h-4 w-4" />}
-                                </Button>
-                            </CardTitle>
-                        </CardHeader>
-                        <CardContent>
-                            <ScrollArea className="h-48">
-                               {isAnalyzing('describe') ? (
-                                    <div className="flex items-center justify-center h-full text-muted-foreground"> <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Génération de la description...</div>
-                               ) : analysisResult?.detailedDescription ? (
-                                    <div className="text-sm leading-relaxed whitespace-pre-wrap pr-4" dangerouslySetInnerHTML={{ __html: analysisResult.detailedDescription.replace(/\n/g, '<br />') }} />
-                               ) : (
-                                  <div className="flex items-center justify-center h-full text-muted-foreground">Cliquez sur l'onglet pour générer le descriptif.</div>
-                               )}
-                            </ScrollArea>
-                        </CardContent>
-                    </Card>
-                </TabsContent>
-              </Tabs>
-          </div>
-          <DialogFooter className="gap-2 sm:justify-end">
-            <Button type="button" variant="secondary" onClick={() => setIsAnalysisModalOpen(false)}>Fermer</Button>
-            <Button type="button" onClick={handleValidateAndReplace}>
-                <CheckCircle className="mr-2 h-4 w-4" />
-                Valider et remplacer
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      {isAnalysisModalOpen && (
+          <Card className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-50 w-full max-w-3xl shadow-2xl border bg-background">
+              <CardHeader>
+                  <div className="flex items-center justify-between">
+                      <CardTitle>Analyse par l'IA</CardTitle>
+                      <Button variant="ghost" size="icon" onClick={() => setIsAnalysisModalOpen(false)}>
+                          <X className="h-4 w-4" />
+                      </Button>
+                  </div>
+                  <DialogDescription>
+                    L'IA corrige votre texte puis, à votre demande, peut en générer un titre, un résumé ou une description détaillée.
+                  </DialogDescription>
+              </CardHeader>
+              <CardContent>
+                  <Tabs value={activeAnalysisTab} onValueChange={handleTabChange} className="w-full">
+                      <TabsList className="grid w-full grid-cols-4">
+                          <TabsTrigger value="corrected">Texte Corrigé</TabsTrigger>
+                          <TabsTrigger value="title">Titre</TabsTrigger>
+                          <TabsTrigger value="summary">Résumé</TabsTrigger>
+                          <TabsTrigger value="details">Détails</TabsTrigger>
+                      </TabsList>
+                      <TabsContent value="corrected">
+                          <Card>
+                              <CardHeader>
+                                  <CardTitle className="text-lg flex items-center justify-between">
+                                      Texte Corrigé
+                                      <Button size="icon" variant="ghost" onClick={() => handleCopyToClipboard(analysisResult?.correctedText, 'corrected')} disabled={!analysisResult?.correctedText || copiedStates.corrected}>
+                                          {copiedStates.corrected ? <Check className="h-4 w-4 text-green-500" /> : <Copy className="h-4 w-4" />}
+                                      </Button>
+                                  </CardTitle>
+                              </CardHeader>
+                              <CardContent>
+                                  <ScrollArea className="h-48">
+                                      {isAnalyzing('correct') ? (
+                                          <div className="flex items-center justify-center h-full text-muted-foreground"> <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Correction en cours...</div>
+                                      ) : analysisResult?.correctedText ? (
+                                          <p className="text-sm leading-relaxed whitespace-pre-wrap pr-4">{analysisResult.correctedText}</p>
+                                      ) : (
+                                          <div className="flex items-center justify-center h-full text-muted-foreground">Aucune correction disponible.</div>
+                                      )}
+                                  </ScrollArea>
+                              </CardContent>
+                          </Card>
+                      </TabsContent>
+                      <TabsContent value="title">
+                          <Card>
+                              <CardHeader>
+                                  <CardTitle className="text-lg flex items-center justify-between">
+                                      Titre
+                                      <Button size="icon" variant="ghost" onClick={() => handleCopyToClipboard(analysisResult?.title, 'title')} disabled={!analysisResult?.title || copiedStates.title}>
+                                          {copiedStates.title ? <Check className="h-4 w-4 text-green-500" /> : <Copy className="h-4 w-4" />}
+                                      </Button>
+                                  </CardTitle>
+                              </CardHeader>
+                              <CardContent>
+                                  <div className="h-48">
+                                      {isAnalyzing('title') ? (
+                                          <div className="flex items-center justify-center h-full text-muted-foreground"> <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Génération du titre...</div>
+                                      ) : analysisResult?.title ? (
+                                          <p className="font-semibold text-base">{analysisResult.title}</p>
+                                      ) : (
+                                          <div className="flex items-center justify-center h-full text-muted-foreground">Cliquez sur l'onglet pour générer le titre.</div>
+                                      )}
+                                  </div>
+                              </CardContent>
+                          </Card>
+                      </TabsContent>
+                      <TabsContent value="summary">
+                          <Card>
+                              <CardHeader>
+                                  <CardTitle className="text-lg flex items-center justify-between">
+                                      Résumé Concis
+                                      <Button size="icon" variant="ghost" onClick={() => handleCopyToClipboard(analysisResult?.conciseSummary, 'summary')} disabled={!analysisResult?.conciseSummary || copiedStates.summary}>
+                                          {copiedStates.summary ? <Check className="h-4 w-4 text-green-500" /> : <Copy className="h-4 w-4" />}
+                                      </Button>
+                                  </CardTitle>
+                              </CardHeader>
+                              <CardContent>
+                                  <ScrollArea className="h-48">
+                                      {isAnalyzing('summarize') ? (
+                                          <div className="flex items-center justify-center h-full text-muted-foreground"> <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Génération du résumé...</div>
+                                      ) : analysisResult?.conciseSummary ? (
+                                          <p className="text-sm leading-relaxed whitespace-pre-wrap pr_4">{analysisResult.conciseSummary}</p>
+                                      ) : (
+                                          <div className="flex items-center justify-center h-full text-muted-foreground">Cliquez sur l'onglet pour générer le résumé.</div>
+                                      )}
+                                  </ScrollArea>
+                              </CardContent>
+                          </Card>
+                      </TabsContent>
+                      <TabsContent value="details">
+                          <Card>
+                              <CardHeader>
+                                  <CardTitle className="text-lg flex items-center justify-between">
+                                      Descriptif Détaillé
+                                      <Button size="icon" variant="ghost" onClick={() => handleCopyToClipboard(analysisResult?.detailedDescription, 'details')} disabled={!analysisResult?.detailedDescription || copiedStates.details}>
+                                          {copiedStates.details ? <Check className="h-4 w-4 text-green-500" /> : <Copy className="h-4 w-4" />}
+                                      </Button>
+                                  </CardTitle>
+                              </CardHeader>
+                              <CardContent>
+                                  <ScrollArea className="h-48">
+                                      {isAnalyzing('describe') ? (
+                                          <div className="flex items-center justify-center h-full text-muted-foreground"> <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Génération de la description...</div>
+                                      ) : analysisResult?.detailedDescription ? (
+                                          <div className="text-sm leading-relaxed whitespace-pre-wrap pr-4" dangerouslySetInnerHTML={{ __html: analysisResult.detailedDescription.replace(/\n/g, '<br />') }} />
+                                      ) : (
+                                          <div className="flex items-center justify-center h-full text-muted-foreground">Cliquez sur l'onglet pour générer le descriptif.</div>
+                                      )}
+                                  </ScrollArea>
+                              </CardContent>
+                          </Card>
+                      </TabsContent>
+                  </Tabs>
+              </CardContent>
+              <CardFooter className="gap-2 sm:justify-end">
+                  <Button type="button" variant="secondary" onClick={() => setIsAnalysisModalOpen(false)}>Fermer</Button>
+                  <Button type="button" onClick={handleValidateAndReplace}>
+                      <CheckCircle className="mr-2 h-4 w-4" />
+                      Valider et remplacer
+                  </Button>
+              </CardFooter>
+          </Card>
+      )}
     </div>
   );
 }
@@ -984,3 +990,4 @@ export default function AssistantPage() {
         </Suspense>
     );
 }
+
