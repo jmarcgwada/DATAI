@@ -16,11 +16,6 @@ const AnalyzeNoteInputSchema = z.object({
   noteContent: z.string().describe('The text content of the note to analyze.'),
   tasks: z.array(z.string()).describe("A list of tasks to perform: 'title', 'correct', 'summarize', 'describe'"),
   baseText: z.string().optional().describe('The base text to use for summarization/description, usually the corrected text.'),
-  // Add boolean flags for Handlebars
-  doCorrect: z.boolean().optional(),
-  doTitle: z.boolean().optional(),
-  doSummarize: z.boolean().optional(),
-  doDescribe: z.boolean().optional(),
 });
 export type AnalyzeNoteInput = z.infer<typeof AnalyzeNoteInputSchema>;
 
@@ -37,51 +32,56 @@ export async function analyzeNote(input: AnalyzeNoteInput): Promise<Partial<Anal
     return analyzeNoteFlow(input);
 }
 
-const prompt = ai.definePrompt({
-  name: 'analyzeNotePrompt',
-  input: { schema: AnalyzeNoteInputSchema },
-  output: { schema: AnalyzeNoteOutputSchema },
-  prompt: `You are an expert assistant. Your task is to analyze the following note content based on the requested tasks.
-All of your generated text output (title, summary, description) MUST be in French.
 
-{{#if doCorrect}}
-You must correct any spelling or grammar mistakes in the original text and provide the fully corrected version in the 'correctedText' field. The corrected text should be in the same language as the original text.
+// Prompts spécialisés pour chaque tâche
+const correctTextPrompt = ai.definePrompt({
+  name: 'correctTextPrompt',
+  input: { schema: z.object({ noteContent: z.string() }) },
+  output: { schema: z.object({ correctedText: z.string() }) },
+  prompt: `You are an expert assistant. Correct any spelling or grammar mistakes in the original text. The corrected text should be in the same language as the original text.
 The text to correct is:
 ---
 {{{noteContent}}}
 ---
-{{/if}}
-
-{{#if doTitle}}
-You must generate a relevant and concise title for the note in French.
-Base text for analysis:
----
-{{{baseText}}}
----
-Fill the 'title' field.
-{{/if}}
-
-
-{{#if doSummarize}}
-You must generate a brief summary (1-2 sentences) in French.
-Base text for analysis:
----
-{{{baseText}}}
----
-Fill the 'conciseSummary' field.
-{{/if}}
-
-{{#if doDescribe}}
-You must generate a detailed, structured description of the note in French. Use Markdown for clarity (e.g., bullet points, bold text) to elaborate on the key points.
-Use the corrected text if provided as a base for better accuracy.
-Base text for analysis:
----
-{{{baseText}}}
----
-Fill the 'detailedDescription' field.
-{{/if}}
 `,
 });
+
+const generateTitlePrompt = ai.definePrompt({
+  name: 'generateTitlePrompt',
+  input: { schema: z.object({ baseText: z.string() }) },
+  output: { schema: z.object({ title: z.string() }) },
+  prompt: `You are an expert assistant. Generate a relevant and concise title in French for the following text.
+Base text for analysis:
+---
+{{{baseText}}}
+---
+`,
+});
+
+const summarizeTextPrompt = ai.definePrompt({
+  name: 'summarizeTextPrompt',
+  input: { schema: z.object({ baseText: z.string() }) },
+  output: { schema: z.object({ conciseSummary: z.string() }) },
+  prompt: `You are an expert assistant. Generate a brief summary (1-2 sentences) in French for the following text.
+Base text for analysis:
+---
+{{{baseText}}}
+---
+`,
+});
+
+const describeTextPrompt = ai.definePrompt({
+  name: 'describeTextPrompt',
+  input: { schema: z.object({ baseText: z.string() }) },
+  output: { schema: z.object({ detailedDescription: z.string() }) },
+  prompt: `You are an expert assistant. Generate a detailed, structured description in French for the following text. Use Markdown for clarity (e.g., bullet points, bold text) to elaborate on the key points.
+Base text for analysis:
+---
+{{{baseText}}}
+---
+`,
+});
+
 
 const analyzeNoteFlow = ai.defineFlow(
   {
@@ -90,16 +90,31 @@ const analyzeNoteFlow = ai.defineFlow(
     outputSchema: z.record(z.any()),
   },
   async (input) => {
-    
-    const flowInput = {
-      ...input,
-      doCorrect: input.tasks.includes('correct'),
-      doTitle: input.tasks.includes('title'),
-      doSummarize: input.tasks.includes('summarize'),
-      doDescribe: input.tasks.includes('describe'),
-    };
+    const output: Partial<AnalyzeNoteOutput> = {};
 
-    const { output } = await prompt(flowInput);
-    return output || {};
+    if (input.tasks.includes('correct')) {
+      const { output: correctOutput } = await correctTextPrompt({ noteContent: input.noteContent });
+      if (correctOutput) output.correctedText = correctOutput.correctedText;
+    }
+
+    // Use corrected text if available, otherwise use original content
+    const baseText = input.baseText || input.noteContent;
+
+    if (input.tasks.includes('title')) {
+      const { output: titleOutput } = await generateTitlePrompt({ baseText });
+      if (titleOutput) output.title = titleOutput.title;
+    }
+
+    if (input.tasks.includes('summarize')) {
+      const { output: summaryOutput } = await summarizeTextPrompt({ baseText });
+      if (summaryOutput) output.conciseSummary = summaryOutput.conciseSummary;
+    }
+
+    if (input.tasks.includes('describe')) {
+      const { output: describeOutput } = await describeTextPrompt({ baseText });
+      if (describeOutput) output.detailedDescription = describeOutput.detailedDescription;
+    }
+    
+    return output;
   }
 );
