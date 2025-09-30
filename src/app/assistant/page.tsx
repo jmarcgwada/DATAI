@@ -864,9 +864,9 @@ function AssistantPageContent() {
                           <X className="h-4 w-4" />
                       </Button>
                   </div>
-                  <DialogDescription>
+                  <p className="text-sm text-muted-foreground">
                     L'IA corrige votre texte puis, à votre demande, peut en générer un titre, un résumé ou une description détaillée.
-                  </DialogDescription>
+                  </p>
               </CardHeader>
               <CardContent>
                   <Tabs value={activeAnalysisTab} onValueChange={handleTabChange} className="w-full">
