@@ -742,9 +742,9 @@ function AssistantPageContent() {
   const isAnalyzing = (task: AnalyzeNoteTask) => analyzingTasks.includes(task);
 
   return (
-    <div className="w-full space-y-4">
+    <div className="w-full">
       
-      <Tabs defaultValue="transcription">
+      <Tabs defaultValue="transcription" className="w-full">
         <TabsList className="grid w-full grid-cols-2 sm:w-[400px]">
           <TabsTrigger value="transcription">Transcription</TabsTrigger>
           <TabsTrigger value="assistant">Assistant Connecté</TabsTrigger>
@@ -772,13 +772,13 @@ function AssistantPageContent() {
                         <Label htmlFor="auto-copy">Copie auto.</Label>
                     </div>
                     <div className="flex items-center space-x-2">
-                        <Switch
-                            id="use-ai-save"
-                            checked={useAiForSave}
-                            onCheckedChange={setUseAiForSave}
-                        />
-                        <Label htmlFor="use-ai-save">Titre IA</Label>
-                    </div>
+                      <Switch
+                          id="use-ai-save"
+                          checked={useAiForSave}
+                          onCheckedChange={setUseAiForSave}
+                      />
+                      <Label htmlFor="use-ai-save">Titre IA</Label>
+                  </div>
                 </div>
                 <div className="flex items-center gap-2 flex-wrap">
                   <Button variant="outline" onClick={openAnalysis} disabled={!transcription.trim() || analyzingTasks.length > 0}><Sparkles className="mr-2 h-4 w-4" />Analyse IA</Button>
@@ -804,7 +804,7 @@ function AssistantPageContent() {
                     value={transcription}
                     onChange={(e) => setTranscription(e.target.value)}
                     placeholder="La transcription de votre mémo vocal ou votre texte apparaîtra ici..."
-                    className="min-h-[40vh] text-base"
+                    className="min-h-[45vh] text-base"
                 />
               </div>
 

@@ -36,6 +36,11 @@ export default function RootLayout({
       <body className="font-body antialiased">
         <SidebarProvider>
           <Sidebar>
+             <SidebarHeader>
+              <h1 className="text-2xl font-bold p-2">
+                <Link href="/">Outils d'analyse</Link>
+              </h1>
+            </SidebarHeader>
             <SidebarContent className="p-2">
                <SidebarMenu>
                  <SidebarMenuItem>
@@ -66,13 +71,10 @@ export default function RootLayout({
             </SidebarContent>
           </Sidebar>
           <SidebarInset>
-            <header className="container mx-auto max-w-7xl px-4 py-4 md:py-6 flex items-center gap-4">
+             <div className="container mx-auto max-w-7xl px-4 py-4 md:py-6 flex items-center gap-4">
                 <SidebarTrigger className="md:hidden"/>
-                <h1 className="text-2xl font-bold">
-                    <Link href="/">Outils d'analyse</Link>
-                </h1>
-            </header>
-            <main className="container mx-auto max-w-7xl px-4 pb-8 md:pb-12 pt-6">
+            </div>
+            <main className="container mx-auto max-w-7xl px-4 pb-8 md:pb-12">
               {children}
             </main>
           </SidebarInset>
