@@ -11,9 +11,9 @@ export async function analyzeText(textContent: string) {
   try {
     const result = await analyzeTextFlow({ textContent });
     return result;
-  } catch (e) {
+  } catch (e: any) {
     console.error(e);
-    throw new Error('Failed to analyze text. The AI model might be unavailable or the input is invalid.');
+    throw new Error(e.message || 'Failed to analyze text. The AI model might be unavailable or the input is invalid.');
   }
 }
 
@@ -25,8 +25,8 @@ export async function generateProjectPrompt(analysisText: string) {
   try {
     const result = await generateProjectPromptFlow({ analysisText });
     return result;
-  } catch (e) {
+  } catch (e: any) {
     console.error(e);
-    throw new Error('Failed to generate prompt. The AI model might be unavailable or the input is invalid.');
+    throw new Error(e.message || 'Failed to generate prompt. The AI model might be unavailable or the input is invalid.');
   }
 }
