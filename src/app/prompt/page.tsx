@@ -23,7 +23,8 @@ Votre mission est de construire une application complète en suivant rigoureusem
 
 L'application comportera 3 pages fonctionnelles principales et une page de redirection :
 *   \`/\` : Redirige automatiquement vers \`/analyzer\`.
-*   \`/analyzer\` : L'interface principale pour importer, visualiser, filtrer et analyser des conversations.
+*   \`/analyzer\` : L'interface principale pour visualiser, filtrer et analyser des conversations.
+*   \`/import\` : Une page dédiée à l'importation de nouvelles conversations.
 *   \`/assistant\` : Un éditeur de texte enrichi pour la prise de notes, avec des fonctionnalités de transcription et d'analyse IA.
 *   \`/notes\` : Une page pour visualiser, gérer et supprimer toutes les notes sauvegardées.
 
@@ -43,26 +44,33 @@ L'application comportera 3 pages fonctionnelles principales et une page de redir
 
 *   **Objectif** : Effectuer diverses tâches d'analyse sur une note : correction, génération de titre, résumé, description détaillée.
 *   **Fonction exportée** : \`analyzeNote(input: AnalyzeNoteInput): Promise<Partial<AnalyzeNoteOutput>>\`.
-*   **Input Schema (\`AnalyzeNoteInputSchema\`**) : \`{ noteContent: string, tasks: string[], baseText?: string, doCorrect?: boolean, ... }\`.
+*   **Input Schema (\`AnalyzeNoteInputSchema\`**) : \`{ noteContent: string, tasks: string[], baseText?: string }\`.
 *   **Output Schema (\`AnalyzeNoteOutputSchema\`**) : \`{ title?: string, conciseSummary?: string, detailedDescription?: string, correctedText?: string }\`.
-*   **Logique du Prompt** : Utilise des conditions **Handlebars** (\`{{#if ...}}\`) pour exécuter sélectivement les tâches demandées. Toutes les sorties texte (titre, résumé, description) doivent être en français, tandis que le texte corrigé doit rester dans la langue d'origine.
+*   **Logique** : Utilise des prompts distincts pour chaque tâche ('correct', 'title', 'summarize', 'describe') pour une meilleure fiabilité. Le flux principal orchestre les appels à ces prompts en fonction des tâches demandées. Toutes les sorties texte (titre, résumé, description) doivent être en français, tandis que le texte corrigé doit rester dans la langue d'origine.
 
 ---
 
 ### **Pages Détaillées**
 
+#### **Page : \`/import\` (\`src/app/import/page.tsx\`)**
+
+*   **Rôle** : Page unique pour l'importation de fichiers de conversation.
+*   **Fonctionnalités Clés** :
+    *   **Import de Fichier** : Bouton pour charger un fichier \`.txt\`. Une fonction \`parseMessagesFromText\` découpe le texte en messages basés sur les mots-clés "Jean Marc" et "Gemini" en début de ligne.
+    *   **Ajout des messages** : Les nouveaux messages sont ajoutés à la suite de ceux existants dans le \`localStorage\`.
+    *   **Redirection** : Après l'importation réussie, l'utilisateur est automatiquement redirigé vers la page \`/analyzer\` pour voir la conversation mise à jour.
+
 #### **Page : \`/analyzer\` (\`src/app/analyzer/page.tsx\`)**
 
-*   **Rôle** : Interface principale de l'application. Permet d'importer des conversations depuis des fichiers \`.txt\`, de les afficher sous forme de liste de messages, de les filtrer et de lancer une analyse IA sur une sélection.
+*   **Rôle** : Interface principale pour la gestion des conversations.
 *   **État (State)** :
-    *   \`messages\`: La liste complète des messages de la conversation, persistée dans le \`localStorage\`.
+    *   \`messages\`: La liste complète des messages de la conversation, chargée depuis le \`localStorage\`.
     *   \`filteredMessages\`: La liste des messages affichés après application des filtres.
-    *   \`pending\`, \`isLoading\`: États pour gérer les chargements (importation, analyse).
+    *   \`pending\`, \`isLoading\`: États pour gérer les chargements.
     *   \`speakerFilter\`, \`textFilters\`, \`minMessage\`, \`maxMessage\`, \`showOnlyFavorites\`: États pour les différents filtres, persistés dans le \`localStorage\`.
-    *   \`selectedMessageId\`: ID du message sélectionné par l'utilisateur, persisté dans le \`sessionStorage\` pour retrouver la sélection après un rechargement.
+    *   \`selectedMessageId\`: ID du message sélectionné par l'utilisateur, persisté dans le \`sessionStorage\`.
     *   \`result\`, \`generatedPrompt\`: Pour stocker les résultats des analyses IA.
 *   **Fonctionnalités Clés** :
-    *   **Import de Fichier** : Bouton pour charger un fichier \`.txt\`. Une fonction \`parseMessagesFromText\` découpe le texte en messages basés sur les mots-clés "Jean Marc" et "Gemini" en début de ligne. Les nouveaux messages sont ajoutés à la suite de ceux existants.
     *   **Affichage des Messages** : Chaque message est une ligne cliquable. La sélection est mémorisée et le message est mis en surbrillance.
     *   **Système de Filtres Composites** :
         *   Filtrage par auteur ("Jean Marc", "Gemini", "Tous").
@@ -70,54 +78,38 @@ L'application comportera 3 pages fonctionnelles principales et une page de redir
         *   Filtrage textuel avancé avec plusieurs conditions "contient" / "ne contient pas".
         *   Bascule pour n'afficher que les messages marqués comme favoris.
     *   **Actions sur la Sélection** :
-        *   Les messages peuvent être cochés individuellement ou tous à la fois (via une case à cocher globale).
+        *   Les messages peuvent être cochés individuellement ou tous à la fois.
         *   Bouton "Analyser la sélection" : envoie le contenu des messages cochés au flux \`analyzeText\`. Le résultat s'affiche dans une modale.
-        *   Bouton "Copier la sélection" : copie le texte des messages cochés dans le presse-papiers.
-    *   **Actions par Message** :
-        *   **Générer un titre** : Appelle le flux \`analyzeNote\` pour générer un titre pour le message.
-        *   **Éditer dans l'assistant** : Ouvre la page \`/assistant\` en passant le contenu du message en paramètre d'URL.
-        *   **Favoris** : Marquer/démarquer un message comme favori (icône étoile).
-        *   **Copier** : Copier le contenu d'un seul message.
-    *   **Gestion de la Conversation** : Un bouton permet de vider complètement la conversation (suppression des messages et des filtres du \`localStorage\`).
+        *   Bouton "Copier la sélection" : copie le texte des messages cochés.
+    *   **Actions par Message** : Générer un titre, éditer dans l'assistant, marquer comme favori, copier le message individuel.
+    *   **Gestion de la Conversation** : Un bouton permet de vider complètement la conversation.
 
 #### **Page : \`/assistant\` (\`src/app/assistant/page.tsx\`)**
 
-*   **Rôle** : Un "bloc-notes" intelligent pour la rédaction et la manipulation de texte, avec des capacités de transcription vocale et d'analyse.
+*   **Rôle** : Un "bloc-notes" intelligent pour la rédaction et la manipulation de texte.
 *   **État (State)** :
-    *   \`transcription\`: Le contenu texte principal dans la grande zone de texte.
-    *   \`inputText\`: Le texte dans le champ de saisie inférieur, utilisé pour la dictée ou la saisie manuelle.
-    *   \`isRecording\`: Indique si la transcription vocale est active.
-    *   \`analysisResult\`: Stocke les résultats des analyses (texte corrigé, titre, etc.).
-    *   \`currentNoteId\`: Garde en mémoire l'ID de la note en cours d'édition pour distinguer une création d'une mise à jour.
+    *   \`transcription\`: Le contenu texte principal.
+    *   \`isRecording\`: État de la transcription vocale.
+    *   \`analysisResult\`: Stocke les résultats des analyses.
+    *   \`currentNoteId\`: ID de la note en cours d'édition.
 *   **Fonctionnalités Clés** :
-    *   **Chargement de Contenu** : Peut charger du texte depuis les paramètres d'URL (venant de la page analyzer ou de la page des notes).
-    *   **Transcription Vocale** : Utilise l'API \`SpeechRecognition\` du navigateur. Un bouton micro permet de démarrer/arrêter l'enregistrement. Le texte transcrit est inséré intelligemment au curseur dans la zone de texte principale via la fonction \`insertTextAtCursor\`.
-    *   **Insertion de Texte** : La fonction \`insertTextAtCursor\` gère l'ajout de texte avec une logique de gestion d'espaces (ajout/suppression automatique) et de remplacement de la sélection.
-    *   **Analyse IA** :
-        *   Un bouton "Analyse IA" ouvre une modale.
-        *   À l'ouverture, le texte est d'abord automatiquement corrigé (tâche 'correct').
-        *   La modale a des onglets pour générer à la demande un titre, un résumé et une description détaillée en utilisant le flux \`analyzeNote\`. Chaque analyse est déclenchée au clic sur l'onglet si les données ne sont pas déjà présentes.
-        *   Un bouton "Valider et remplacer" permet de remplacer le contenu de la zone de texte principale par le résultat de l'analyse de l'onglet actif.
-    *   **Sauvegarde de Notes** :
-        *   Un bouton "Enregistrer" / "Mettre à jour".
-        *   Si la note est nouvelle, il appelle le flux d'IA pour générer un titre, puis sauvegarde la note (ID, titre, contenu, date) dans le \`localStorage\`.
-        *   Si la note existe (un \`currentNoteId\` est présent), il met simplement à jour le contenu, le titre et la date de modification.
-    *   **Gestion de Texte** : Boutons pour "Copier", "Couper", et "Effacer" le contenu de la zone de texte (avec une logique pour effacer la sélection ou tout le contenu).
+    *   **Chargement de Contenu** : Peut charger du texte depuis les paramètres d'URL.
+    *   **Transcription Vocale** : Utilise l'API \`SpeechRecognition\`. Le texte transcrit est inséré au curseur.
+    *   **Analyse IA** : Ouvre une fenêtre d'analyse (non-modale) pour corriger, générer un titre, un résumé, ou une description.
+    *   **Sauvegarde de Notes** : Un bouton "Enregistrer" / "Mettre à jour". Un interrupteur permet de choisir si l'IA est utilisée pour générer un titre. Si désactivé, un titre par défaut est utilisé.
+    *   **Gestion de Texte** : Boutons pour "Copier", "Couper", et "Effacer".
 
 #### **Page : \`/notes\` (\`src/app/notes/page.tsx\`)**
 
 *   **Rôle** : Affiche toutes les notes sauvegardées dans le \`localStorage\`.
 *   **État (State)** :
-    *   \`notes\`: La liste des notes chargées depuis le \`localStorage\`, triées par date de création (la plus récente en premier).
-    *   \`viewMode\`: "grille" ou "liste", persisté dans le \`localStorage\`.
-    *   \`searchTerm\`: Le texte pour la recherche.
+    *   \`notes\`: La liste des notes, triées par date.
+    *   \`viewMode\`: "grille" ou "liste", persisté.
+    *   \`searchTerm\`: Pour la recherche.
 *   **Fonctionnalités Clés** :
-    *   **Affichage** : Les notes peuvent être affichées en mode grille (cartes) ou en mode liste (plus compact). Le choix est mémorisé.
-    *   **Recherche** : Un champ de recherche filtre les notes en temps réel sur le titre et le contenu.
-    *   **Actions par Note** :
-        *   **Éditer** : Redirige vers la page \`/assistant\` en passant l'ID de la note pour la charger dans l'éditeur.
-        *   **Supprimer** : Supprime la note du \`localStorage\` après une confirmation dans une modale.
-    *   **Création** : Un bouton "Créer une nouvelle note" redirige simplement vers la page \`/assistant\` vierge.
+    *   **Affichage** : Grille ou liste.
+    *   **Recherche** : Filtre les notes en temps réel.
+    *   **Actions par Note** : Éditer (redirige vers \`/assistant\`) et Supprimer.
 `;
 
   return (

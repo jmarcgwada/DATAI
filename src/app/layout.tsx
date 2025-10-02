@@ -13,7 +13,7 @@ import {
   SidebarInset,
   SidebarTrigger,
 } from '@/components/ui/sidebar';
-import { Book, BrainCircuit, FileText, Wand2 } from 'lucide-react';
+import { Book, BrainCircuit, FileText, Wand2, FileUp } from 'lucide-react';
 
 
 export const metadata: Metadata = {
@@ -44,6 +44,12 @@ export default function RootLayout({
             <SidebarContent className="p-2">
                <SidebarMenu>
                  <SidebarMenuItem>
+                   <SidebarMenuButton href="/import" tooltip="Importer une conversation">
+                      <FileUp />
+                      <span>Importer</span>
+                   </SidebarMenuButton>
+                 </SidebarMenuItem>
+                 <SidebarMenuItem>
                    <SidebarMenuButton href="/analyzer" tooltip="Analyseur de conversation">
                       <FileText />
                       <span>Analyseur</span>
@@ -64,7 +70,7 @@ export default function RootLayout({
                  <SidebarMenuItem>
                     <SidebarMenuButton href="/prompt" tooltip="Voir le prompt du projet">
                         <Wand2 />
-                        <span>Prompt Projet</span>
+                        <span>Prompt</span>
                     </SidebarMenuButton>
                  </SidebarMenuItem>
                </SidebarMenu>

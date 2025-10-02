@@ -12,7 +12,7 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { Loader2, FileUp, FileText, PlusCircle, MinusCircle, ChevronDown, Copy, Check, Star, BrainCircuit, Trash2, FileEdit, ArrowUp, CaseUpper, Wand2, Info } from 'lucide-react';
+import { Loader2, FileText, PlusCircle, MinusCircle, Copy, Check, Star, Wand2, Trash2, FileEdit, ArrowUp, CaseUpper, Info } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -23,7 +23,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { cn } from '@/lib/utils';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import Link from 'next/link';
@@ -69,53 +68,14 @@ export type Message = {
 const isApiKeyMissing = !process.env.NEXT_PUBLIC_GEMINI_API_KEY;
 
 
-// Helper to parse messages from a text file
-const parseMessagesFromText = (text: string): Omit<Message, 'id'>[] => {
-    const lines = text.split('\n');
-    let currentSpeaker: 'Jean Marc' | 'Gemini' | 'Unknown' = 'Unknown';
-    const messageList: Omit<Message, 'id'>[] = [];
-    let order = 1;
-
-    const finalizeMessage = () => {
-      if (messageContent.length > 0 && currentSpeaker !== 'Unknown') {
-        messageList.push({
-          speaker: currentSpeaker,
-          content: messageContent.join('\n').trim(),
-          order: order++,
-          favorited: false,
-        });
-        messageContent = [];
-      }
-    };
-
-    let messageContent: string[] = [];
-    for (const line of lines) {
-      const trimmedLine = line.trim();
-      if (trimmedLine.toLowerCase().startsWith('jean marc')) {
-        finalizeMessage();
-        currentSpeaker = 'Jean Marc';
-      } else if (trimmedLine.toLowerCase().startsWith('gemini')) {
-        finalizeMessage();
-        currentSpeaker = 'Gemini';
-      } else if (currentSpeaker !== 'Unknown') {
-        messageContent.push(line);
-      }
-    }
-    finalizeMessage();
-    return messageList;
-};
-
-
 export default function FileAnalyzerPage() {
   const [result, setResult] = useState<AnalyzeTextOutput | null>(null);
   const [pending, setPending] = useState(false);
-  const [fileName, setFileName] = useState('');
   const [error, setError] = useState('');
   const [messages, setMessages] = useState<Message[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [speakerFilter, setSpeakerFilter] = useState<'all' | 'Jean Marc' | 'Gemini'>('all');
   const [textFilters, setTextFilters] = useState<TextFilter[]>([{ id: 1, mode: 'contains', value: '' }]);
-  const [isUploadCardOpen, setIsUploadCardOpen] = useState(true);
   const [copiedMessageId, setCopiedMessageId] = useState<string | null>(null);
   const [minMessage, setMinMessage] = useState('');
   const [maxMessage, setMaxMessage] = useState('');
@@ -132,7 +92,6 @@ export default function FileAnalyzerPage() {
 
 
   const { toast } = useToast();
-  const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Restore selected message and scroll to it
   useEffect(() => {
@@ -170,9 +129,6 @@ export default function FileAnalyzerPage() {
       if (storedMessages) {
         const parsedMessages = JSON.parse(storedMessages);
         setMessages(parsedMessages);
-        if (parsedMessages.length > 0) {
-          setIsUploadCardOpen(false);
-        }
       }
       
       // Load filters
@@ -230,70 +186,6 @@ export default function FileAnalyzerPage() {
       }
   }, [saveFilters, isLoading]);
 
-
-  const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (file) {
-      if (file.type !== 'text/plain') {
-        setError('Seuls les fichiers .txt sont autorisés');
-        setFileName('');
-        return;
-      }
-      if (file.size === 0) {
-        setError('Le fichier ne peut pas être vide');
-        setFileName(file.name);
-        return;
-      }
-      
-      setError('');
-      setFileName(file.name);
-      setResult(null);
-      
-      try {
-        setPending(true);
-        const text = await file.text();
-        if (!text) {
-            throw new Error('File is empty');
-        }
-
-        const parsedMessages = parseMessagesFromText(text);
-        
-        if (parsedMessages.length === 0) {
-            throw new Error('No messages could be parsed from the file.');
-        }
-
-        let maxOrder = 0;
-        if (messages.length > 0) {
-          maxOrder = Math.max(...messages.map(m => m.order));
-        }
-        
-        const newMessages: Message[] = parsedMessages.map((msg, index) => ({
-            ...msg,
-            id: `msg-${Date.now()}-${index}`,
-            order: maxOrder + msg.order,
-        }));
-
-        setMessages(prev => [...prev, ...newMessages]);
-        setIsUploadCardOpen(false); 
-        toast({
-          title: 'Importation réussie',
-          description: `${newMessages.length} messages ont été ajoutés à la conversation.`,
-        });
-      } catch (e: any) {
-         setError(e.message || "Erreur lors de l'importation du fichier.");
-         toast({
-          variant: 'destructive',
-          title: "Erreur d'importation",
-          description: e.message || "Une erreur est survenue lors de l'importation.",
-        });
-      } finally {
-        setPending(false);
-        if (fileInputRef.current) {
-          fileInputRef.current.value = '';
-        }
-      }
-    }
-  };
 
   const handleRowClick = (id: string) => {
     setSelectedMessageId(id);
@@ -452,7 +344,6 @@ export default function FileAnalyzerPage() {
         title: 'Conversation vidée',
         description: 'Tous les messages ont été supprimés.',
       });
-      setIsUploadCardOpen(true);
   }
 
   const handleGeneratePrompt = async () => {
@@ -520,7 +411,7 @@ export default function FileAnalyzerPage() {
   }
 
   return (
-    <div className="w-full space-y-8">
+    <div className="w-full space-y-4">
       {isApiKeyMissing && (
         <Alert variant="destructive">
           <Info className="h-4 w-4" />
@@ -531,7 +422,7 @@ export default function FileAnalyzerPage() {
         </Alert>
       )}
       <div className="flex justify-between items-center">
-        <p className="text-muted-foreground">Importez, filtrez et analysez vos conversations.</p>
+        <p className="text-muted-foreground">Filtrez et analysez vos conversations.</p>
         <div className="flex items-center gap-2">
            <AlertDialog>
             <AlertDialogTrigger asChild>
@@ -553,59 +444,24 @@ export default function FileAnalyzerPage() {
               </AlertDialogFooter>
             </AlertDialogContent>
           </AlertDialog>
-          <Button asChild variant="outline">
-            <Link href="/assistant">
-              <BrainCircuit className="mr-2 h-4 w-4" />
-              Assistant IA
-            </Link>
-          </Button>
         </div>
       </div>
-      <Collapsible open={isUploadCardOpen} onOpenChange={setIsUploadCardOpen}>
-        <Card className="shadow-lg">
+
+      {messages.length === 0 ? (
+        <Card className="shadow-lg text-center py-20">
           <CardHeader>
-            <CollapsibleTrigger className="flex w-full items-center justify-between">
-              <CardTitle className="text-2xl">Importer une conversation</CardTitle>
-              <ChevronDown className={cn("h-6 w-6 transition-transform", isUploadCardOpen && "rotate-180")} />
-            </CollapsibleTrigger>
+            <CardTitle>Aucune conversation chargée</CardTitle>
             <CardDescription>
-              Importez un fichier .txt pour ajouter des messages à la conversation existante.
+              Pour commencer, importez un fichier de conversation.
             </CardDescription>
           </CardHeader>
-          <CollapsibleContent>
-            <CardContent className="space-y-6 pt-0">
-              <div className="space-y-2">
-                <Label htmlFor="file-upload">Fichier texte (.txt)</Label>
-                <div className="relative">
-                  <Input
-                    type="file"
-                    ref={fileInputRef}
-                    onChange={handleFileChange}
-                    accept=".txt"
-                    className="hidden"
-                    id="file-upload"
-                    disabled={pending}
-                  />
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => fileInputRef.current?.click()}
-                    className="w-full justify-start text-left font-normal"
-                    disabled={pending}
-                  >
-                    {pending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FileUp className="mr-2 h-4 w-4" /> }
-                    {fileName || 'Sélectionner un fichier .txt à importer'}
-                  </Button>
-                </div>
-                {error && <p className="text-sm font-medium text-destructive">{error}</p>}
-              </div>
-            </CardContent>
-          </CollapsibleContent>
+          <CardContent>
+            <Button asChild>
+              <Link href="/import">Importer une conversation</Link>
+            </Button>
+          </CardContent>
         </Card>
-      </Collapsible>
-
-
-      {messages.length > 0 && (
+      ) : (
         <Card>
             <CardHeader className="sticky top-0 z-10 flex flex-col gap-4 border-b bg-background/95 backdrop-blur">
                 <div className="flex flex-row items-center justify-between gap-4 flex-wrap">
