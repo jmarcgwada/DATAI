@@ -741,7 +741,7 @@ function AssistantPageContent() {
   const isAnalyzing = (task: AnalyzeNoteTask) => analyzingTasks.includes(task);
 
   return (
-    <div className="w-full space-y-6">
+    <div className="w-full space-y-4">
       <div className="flex justify-between items-center">
         <h1 className="text-2xl font-bold">Assistant IA</h1>
          <Button asChild variant="outline">
@@ -758,7 +758,7 @@ function AssistantPageContent() {
         </TabsList>
         <TabsContent value="transcription">
           <Card>
-            <CardContent className="pt-6 space-y-4">
+            <CardContent className="pt-4 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-4">
                  <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                     <div className="flex items-center space-x-2">
