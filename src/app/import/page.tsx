@@ -147,7 +147,7 @@ export default function ImportPage() {
       });
       // We don't need to router.push because the analyzer page will see 0 messages
       // and show the import link.
-  }
+  };
 
   return (
     <div className="w-full max-w-xl mx-auto space-y-6">
@@ -184,6 +184,10 @@ export default function ImportPage() {
             </div>
             {error && <p className="text-sm font-medium text-destructive">{error}</p>}
           </div>
+          <div className="text-xs text-muted-foreground bg-muted/50 p-3 rounded-md">
+            <p className="font-semibold">Comment ça marche ?</p>
+            <p>L'application identifie les messages en se basant sur les lignes qui commencent par "Jean Marc" ou "Gemini". Tout le texte qui suit est attribué à cet auteur, jusqu'au prochain marqueur.</p>
+          </div>
         </CardContent>
       </Card>
       
@@ -207,7 +211,7 @@ export default function ImportPage() {
                     <AlertDialogTitle>Êtes-vous absolument sûr ?</AlertDialogTitle>
                     <AlertDialogDescription>
                       Cette action est irréversible. Tous les messages et filtres seront définitivement supprimés de votre navigateur.
-                    </AlertDialogDescription>
+                    </Description>
                   </AlertDialogHeader>
                   <AlertDialogFooter>
                     <AlertDialogCancel>Annuler</AlertDialogCancel>
