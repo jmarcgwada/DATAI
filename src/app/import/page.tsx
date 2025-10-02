@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useRef } from 'react';
+import { useState, useRef, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -20,14 +20,22 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
-import { Separator } from '@/components/ui/separator';
 
-// Helper to parse messages from a text file
-const parseMessagesFromText = (text: string): Omit<Message, 'id'>[] => {
+export default function ImportPage() {
+  const router = useRouter();
+  const { toast } = useToast();
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  
+  const [pending, setPending] = useState(false);
+  const [fileName, setFileName] = useState('');
+  const [error, setError] = useState('');
+
+  const parseMessagesFromText = useCallback((text: string): Omit<Message, 'id'>[] => {
     const lines = text.split('\n');
     let currentSpeaker: 'Jean Marc' | 'Gemini' | 'Unknown' = 'Unknown';
     const messageList: Omit<Message, 'id'>[] = [];
     let order = 1;
+    let messageContent: string[] = [];
 
     const finalizeMessage = () => {
       if (messageContent.length > 0 && currentSpeaker !== 'Unknown') {
@@ -41,7 +49,6 @@ const parseMessagesFromText = (text: string): Omit<Message, 'id'>[] => {
       }
     };
 
-    let messageContent: string[] = [];
     for (const line of lines) {
       const trimmedLine = line.trim();
       if (trimmedLine.toLowerCase().startsWith('jean marc')) {
@@ -56,16 +63,7 @@ const parseMessagesFromText = (text: string): Omit<Message, 'id'>[] => {
     }
     finalizeMessage();
     return messageList;
-};
-
-export default function ImportPage() {
-  const router = useRouter();
-  const { toast } = useToast();
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  
-  const [pending, setPending] = useState(false);
-  const [fileName, setFileName] = useState('');
-  const [error, setError] = useState('');
+  }, []);
 
   const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -102,7 +100,7 @@ export default function ImportPage() {
 
         let maxOrder = 0;
         if (messages.length > 0) {
-          maxOrder = Math.max(...messages.map(m => m.order));
+          maxOrder = Math.max(...messages.map((m: Message) => m.order));
         }
         
         const newMessages: Message[] = parsedMessages.map((msg, index) => ({
@@ -137,7 +135,7 @@ export default function ImportPage() {
     }
   };
 
-  const handleClearConversation = async () => {
+  const handleClearConversation = () => {
       localStorage.removeItem('conversation_messages');
       localStorage.removeItem('analyzer_filters');
       sessionStorage.removeItem('analyzer_last_selected_id');
@@ -145,8 +143,6 @@ export default function ImportPage() {
         title: 'Conversation vidée',
         description: 'Tous les messages ont été supprimés.',
       });
-      // We don't need to router.push because the analyzer page will see 0 messages
-      // and show the import link.
   };
 
   return (
