@@ -759,33 +759,35 @@ function AssistantPageContent() {
         <TabsContent value="transcription">
           <Card>
             <CardContent className="pt-6 space-y-4">
-              <div className="flex flex-wrap items-center gap-x-6 gap-y-4">
-                 <div className="flex items-center space-x-2">
-                  <Switch
-                    id="live-transcription"
-                    checked={isLiveTranscription}
-                    onCheckedChange={setIsLiveTranscription}
-                    disabled={!isApiAvailable}
-                  />
-                  <Label htmlFor="live-transcription">Transc. directe</Label>
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                 <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                    <div className="flex items-center space-x-2">
+                        <Switch
+                        id="live-transcription"
+                        checked={isLiveTranscription}
+                        onCheckedChange={setIsLiveTranscription}
+                        disabled={!isApiAvailable}
+                        />
+                        <Label htmlFor="live-transcription">Transc. directe</Label>
+                    </div>
+                    <div className="flex items-center space-x-2">
+                        <Switch
+                            id="auto-copy"
+                            checked={autoCopyEnabled}
+                            onCheckedChange={setAutoCopyEnabled}
+                        />
+                        <Label htmlFor="auto-copy">Copie auto.</Label>
+                    </div>
+                    <div className="flex items-center space-x-2">
+                        <Switch
+                            id="use-ai-save"
+                            checked={useAiForSave}
+                            onCheckedChange={setUseAiForSave}
+                        />
+                        <Label htmlFor="use-ai-save">Titre IA</Label>
+                    </div>
                 </div>
-                 <div className="flex items-center space-x-2">
-                    <Switch
-                        id="auto-copy"
-                        checked={autoCopyEnabled}
-                        onCheckedChange={setAutoCopyEnabled}
-                    />
-                    <Label htmlFor="auto-copy">Copie auto.</Label>
-                </div>
-                <div className="flex items-center space-x-2">
-                    <Switch
-                        id="use-ai-save"
-                        checked={useAiForSave}
-                        onCheckedChange={setUseAiForSave}
-                    />
-                    <Label htmlFor="use-ai-save">Utiliser l'IA pour le titre</Label>
-                </div>
-                <div className="flex flex-wrap gap-2 border-l pl-6">
+                <div className="flex flex-wrap gap-2">
                   <Button variant="outline" onClick={openAnalysis} disabled={!transcription.trim() || analyzingTasks.length > 0}><Sparkles className="mr-2 h-4 w-4" />Analyse IA</Button>
                   <Button variant="outline" onClick={handleMainCopy} disabled={!transcription.trim()}>
                     <Copy className="mr-2 h-4 w-4" />
