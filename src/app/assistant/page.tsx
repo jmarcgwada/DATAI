@@ -277,7 +277,7 @@ function AssistantPageContent() {
   const [autoCopyEnabled, setAutoCopyEnabled] = useState(false);
   
   // State for analysis modal
-  const [isAnalysisModalOpen, setIsAnalysisModalOpen] = useState(false);
+  const [isAnalysisOpen, setIsAnalysisOpen] = useState(false);
   const [analysisResult, setAnalysisResult] = useState<Partial<AnalyzeNoteOutput>>({});
   const [activeAnalysisTab, setActiveAnalysisTab] = useState('corrected');
   const [analyzingTasks, setAnalyzingTasks] = useState<AnalyzeNoteTask[]>([]);
@@ -540,7 +540,9 @@ function AssistantPageContent() {
       ? textarea.value.substring(selectionStart, selectionEnd)
       : transcription;
     
-    navigator.clipboard.writeText(textToCopy);
+    if (document.hasFocus()) {
+      navigator.clipboard.writeText(textToCopy);
+    }
 
     if (hasSelection) {
       setTranscription(
@@ -604,7 +606,7 @@ function AssistantPageContent() {
     }
   }, [transcription, analysisResult.correctedText]);
 
-  const openAnalysisModal = async () => {
+  const openAnalysis = async () => {
     if (!transcription.trim()) {
     //   toast({
     //     variant: 'destructive',
@@ -618,7 +620,7 @@ function AssistantPageContent() {
     setAnalyzingTasks([]);
     setCopiedStates({ title: false, corrected: false, summary: false, details: false });
     setActiveAnalysisTab('corrected');
-    setIsAnalysisModalOpen(true);
+    setIsAnalysisOpen(true);
 
     // Only run the 'correct' task on open
     runAnalysis(['correct']);
@@ -667,10 +669,6 @@ function AssistantPageContent() {
             existingNotes = existingNotes.map((note: any) => 
                 note.id === currentNoteId ? { ...note, title, content: transcription, createdAt: new Date().toISOString() } : note
             );
-            // toast({
-            //   title: 'Note mise à jour !',
-            //   description: `La note "${title}" a été mise à jour.`,
-            // });
         } else {
             // Create new note
             const newNote = {
@@ -681,14 +679,22 @@ function AssistantPageContent() {
             };
             existingNotes = [...existingNotes, newNote];
             setCurrentNoteId(newNote.id);
-            router.replace(`/assistant?id=${newNote.id}`, { scroll: false });
-            // toast({
-            //   title: 'Note enregistrée !',
-            //   description: `La note "${title}" a été sauvegardée localement.`,
-            // });
         }
         
         localStorage.setItem('saved_notes', JSON.stringify(existingNotes));
+        
+        // Clear the state after saving
+        setTranscription('');
+        setInputText('');
+        setAnalysisResult({});
+        setCurrentNoteId(null);
+        router.replace('/assistant', { scroll: false });
+        
+        // toast({
+        //   title: currentNoteId ? 'Note mise à jour !' : 'Note enregistrée !',
+        //   description: `La note "${title}" a été sauvegardée.`,
+        // });
+
 
     } catch (error: any) {
     //    toast({
@@ -726,7 +732,7 @@ function AssistantPageContent() {
 
     if (contentToReplace) {
       setTranscription(contentToReplace);
-      setIsAnalysisModalOpen(false);
+      setIsAnalysisOpen(false);
     //   toast({
     //     title: 'Validation réussie',
     //     description: toastMessage,
@@ -793,7 +799,7 @@ function AssistantPageContent() {
                     <Label htmlFor="auto-copy">Copie auto.</Label>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  <Button variant="outline" onClick={openAnalysisModal} disabled={!transcription.trim() || analyzingTasks.length > 0}><Sparkles className="mr-2 h-4 w-4" />Analyse IA</Button>
+                  <Button variant="outline" onClick={openAnalysis} disabled={!transcription.trim() || analyzingTasks.length > 0}><Sparkles className="mr-2 h-4 w-4" />Analyse IA</Button>
                   <Button variant="outline" onClick={handleMainCopy} disabled={!transcription.trim()}>
                     <Copy className="mr-2 h-4 w-4" />
                     {hasCopied ? 'Copié !' : 'Copier'}
@@ -850,12 +856,12 @@ function AssistantPageContent() {
         </TabsContent>
       </Tabs>
       
-      {isAnalysisModalOpen && (
+      {isAnalysisOpen && (
           <Card className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-50 w-full max-w-3xl shadow-2xl border bg-background">
               <CardHeader>
                   <div className="flex items-center justify-between">
                       <CardTitle>Analyse par l'IA</CardTitle>
-                      <Button variant="ghost" size="icon" onClick={() => setIsAnalysisModalOpen(false)}>
+                      <Button variant="ghost" size="icon" onClick={() => setIsAnalysisOpen(false)}>
                           <X className="h-4 w-4" />
                       </Button>
                   </div>
@@ -966,7 +972,7 @@ function AssistantPageContent() {
                   </Tabs>
               </CardContent>
               <CardFooter className="gap-2 sm:justify-end">
-                  <Button type="button" variant="secondary" onClick={() => setIsAnalysisModalOpen(false)}>Fermer</Button>
+                  <Button type="button" variant="secondary" onClick={() => setIsAnalysisOpen(false)}>Fermer</Button>
                   <Button type="button" onClick={handleValidateAndReplace}>
                       <CheckCircle className="mr-2 h-4 w-4" />
                       Valider et remplacer
@@ -985,5 +991,6 @@ export default function AssistantPage() {
         </Suspense>
     );
 }
+
 
 
