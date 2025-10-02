@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { SidebarTrigger } from '@/components/ui/sidebar';
 import { Button } from '@/components/ui/button';
 import { Loader2, Wand2, AlertCircle } from 'lucide-react';
-import { analyzeText, generateProjectPrompt } from '@/app/analyzer/actions';
+import { summarizeAndGenerateProjectPrompt } from '@/app/analyzer/actions';
 import { useToast } from '@/hooks/use-toast';
 import type { Message } from '@/app/analyzer/page';
 
@@ -77,18 +77,11 @@ export default function PromptPage() {
         throw new Error("La conversation est vide.");
       }
 
-      const textContent = messages
+      const conversationText = messages
         .map((msg) => `${msg.speaker}:\n${msg.content}`)
         .join('\n\n---\n\n');
 
-      // 1. Analyser le texte
-      const analysisResult = await analyzeText(textContent);
-      if (!analysisResult?.analysis) {
-        throw new Error("L'analyse du texte a échoué ou n'a produit aucun résultat.");
-      }
-
-      // 2. Générer le prompt à partir de l'analyse
-      const promptResult = await generateProjectPrompt(analysisResult.analysis);
+      const promptResult = await summarizeAndGenerateProjectPrompt(conversationText);
       setGeneratedPrompt(promptResult.prompt);
 
     } catch (err: any) {
@@ -117,7 +110,7 @@ export default function PromptPage() {
         <CardHeader>
           <CardTitle>Générateur de Prompt Dynamique</CardTitle>
           <CardDescription>
-            Cliquez sur le bouton pour analyser l'intégralité de la conversation chargée et générer un prompt structuré pour la mise en œuvre du projet.
+            Cliquez sur le bouton pour analyser l'intégralité de la conversation chargée et générer un prompt structuré pour la mise en œuvre du projet. Le processus inclut maintenant un résumé pour optimiser l'appel à l'API.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
