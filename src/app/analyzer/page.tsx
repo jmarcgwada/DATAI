@@ -46,6 +46,7 @@ import {
   DialogFooter,
 } from '@/components/ui/dialog';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { SidebarTrigger } from '@/components/ui/sidebar';
 
 
 type TextFilter = {
@@ -396,6 +397,10 @@ export default function FileAnalyzerPage() {
 
   return (
     <div className="w-full space-y-4">
+      <div className="flex items-center gap-4 mb-4">
+        <SidebarTrigger className="md:hidden"/>
+        <h1 className="text-xl font-semibold sm:text-2xl">Analyseur de Conversation</h1>
+      </div>
       {isApiKeyMissing && (
         <Alert variant="destructive">
           <Info className="h-4 w-4" />

@@ -20,6 +20,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
+import { SidebarTrigger } from '@/components/ui/sidebar';
 
 export default function ImportPage() {
   const router = useRouter();
@@ -147,6 +148,10 @@ export default function ImportPage() {
 
   return (
     <div className="w-full max-w-xl mx-auto space-y-6">
+       <div className="flex items-center gap-4 mb-4">
+        <SidebarTrigger className="md:hidden"/>
+        <h1 className="text-xl font-semibold sm:text-2xl">Importer une Conversation</h1>
+      </div>
       <Card className="shadow-lg">
         <CardHeader>
           <CardTitle className="text-2xl">Importer une conversation</CardTitle>

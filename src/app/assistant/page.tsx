@@ -38,6 +38,7 @@ import type { ChatMessage } from './chat-types';
 import { cn } from '@/lib/utils';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Separator } from '@/components/ui/separator';
+import { SidebarTrigger } from '@/components/ui/sidebar';
 
 
 // Déclaration pour l'API SpeechRecognition qui peut ne pas être dans les types standard
@@ -742,102 +743,103 @@ function AssistantPageContent() {
   const isAnalyzing = (task: AnalyzeNoteTask) => analyzingTasks.includes(task);
 
   return (
-    <div className="w-full">
-      
-      <Tabs defaultValue="transcription" className="w-full">
-        <TabsList className="grid w-full grid-cols-2 sm:w-[400px]">
-          <TabsTrigger value="transcription">Transcription</TabsTrigger>
-          <TabsTrigger value="assistant">Assistant Connecté</TabsTrigger>
-        </TabsList>
-        <TabsContent value="transcription">
-          <Card>
-            <CardContent className="pt-4 space-y-4">
-               <div className="flex flex-wrap items-center justify-between gap-4">
-                 <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                    <div className="flex items-center space-x-2">
+    <div className="w-full space-y-4">
+       <div className="flex items-center gap-4">
+        <SidebarTrigger className="md:hidden"/>
+        <Tabs defaultValue="transcription" className="w-full">
+          <TabsList className="grid w-full grid-cols-2 sm:w-[400px]">
+            <TabsTrigger value="transcription">Transcription</TabsTrigger>
+            <TabsTrigger value="assistant">Assistant Connecté</TabsTrigger>
+          </TabsList>
+          <TabsContent value="transcription" className="mt-4">
+            <Card>
+              <CardContent className="pt-4 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-4">
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                      <div className="flex items-center space-x-2">
+                          <Switch
+                          id="live-transcription"
+                          checked={isLiveTranscription}
+                          onCheckedChange={setIsLiveTranscription}
+                          disabled={!isApiAvailable}
+                          />
+                          <Label htmlFor="live-transcription">Transc. directe</Label>
+                      </div>
+                      <div className="flex items-center space-x-2">
+                          <Switch
+                              id="auto-copy"
+                              checked={autoCopyEnabled}
+                              onCheckedChange={setAutoCopyEnabled}
+                          />
+                          <Label htmlFor="auto-copy">Copie auto.</Label>
+                      </div>
+                      <div className="flex items-center space-x-2">
                         <Switch
-                        id="live-transcription"
-                        checked={isLiveTranscription}
-                        onCheckedChange={setIsLiveTranscription}
-                        disabled={!isApiAvailable}
+                            id="use-ai-save"
+                            checked={useAiForSave}
+                            onCheckedChange={setUseAiForSave}
                         />
-                        <Label htmlFor="live-transcription">Transc. directe</Label>
+                        <Label htmlFor="use-ai-save">Titre IA</Label>
                     </div>
-                    <div className="flex items-center space-x-2">
-                        <Switch
-                            id="auto-copy"
-                            checked={autoCopyEnabled}
-                            onCheckedChange={setAutoCopyEnabled}
-                        />
-                        <Label htmlFor="auto-copy">Copie auto.</Label>
-                    </div>
-                    <div className="flex items-center space-x-2">
-                      <Switch
-                          id="use-ai-save"
-                          checked={useAiForSave}
-                          onCheckedChange={setUseAiForSave}
-                      />
-                      <Label htmlFor="use-ai-save">Titre IA</Label>
+                  </div>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <Button variant="outline" onClick={openAnalysis} disabled={!transcription.trim() || analyzingTasks.length > 0}><Sparkles className="mr-2 h-4 w-4" />Analyse IA</Button>
+                    <Button variant="outline" onClick={handleMainCopy} disabled={!transcription.trim()}>
+                      <Copy className="mr-2 h-4 w-4" />
+                      {hasCopied ? 'Copié !' : 'Copier'}
+                    </Button>
+                    <Button variant="outline" onClick={handleCutText} disabled={!transcription.trim()}>
+                      <Scissors className="mr-2 h-4 w-4" />
+                      Couper
+                    </Button>
+                    <Separator orientation="vertical" className="h-6" />
+                    <Button variant="secondary" onClick={handleSaveNote} disabled={isAnalyzing('save') || !transcription.trim()}>
+                      {isAnalyzing('save') ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+                      {currentNoteId ? 'Mettre à jour' : 'Enregistrer'}
+                    </Button>
+                    <Button variant="destructive" onClick={handleClearText} disabled={!transcription.trim()}><Trash2 className="mr-2 h-4 w-4" />Effacer</Button>
                   </div>
                 </div>
-                <div className="flex items-center gap-2 flex-wrap">
-                  <Button variant="outline" onClick={openAnalysis} disabled={!transcription.trim() || analyzingTasks.length > 0}><Sparkles className="mr-2 h-4 w-4" />Analyse IA</Button>
-                  <Button variant="outline" onClick={handleMainCopy} disabled={!transcription.trim()}>
-                    <Copy className="mr-2 h-4 w-4" />
-                    {hasCopied ? 'Copié !' : 'Copier'}
-                  </Button>
-                   <Button variant="outline" onClick={handleCutText} disabled={!transcription.trim()}>
-                    <Scissors className="mr-2 h-4 w-4" />
-                    Couper
-                  </Button>
-                  <Separator orientation="vertical" className="h-6" />
-                  <Button variant="secondary" onClick={handleSaveNote} disabled={isAnalyzing('save') || !transcription.trim()}>
-                    {isAnalyzing('save') ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
-                    {currentNoteId ? 'Mettre à jour' : 'Enregistrer'}
-                  </Button>
-                  <Button variant="destructive" onClick={handleClearText} disabled={!transcription.trim()}><Trash2 className="mr-2 h-4 w-4" />Effacer</Button>
+                <div className="relative">
+                  <Textarea
+                      ref={textareaRef}
+                      value={transcription}
+                      onChange={(e) => setTranscription(e.target.value)}
+                      placeholder="La transcription de votre mémo vocal ou votre texte apparaîtra ici..."
+                      className="min-h-[45vh] text-base"
+                  />
                 </div>
-              </div>
-               <div className="relative">
-                <Textarea
-                    ref={textareaRef}
-                    value={transcription}
-                    onChange={(e) => setTranscription(e.target.value)}
-                    placeholder="La transcription de votre mémo vocal ou votre texte apparaîtra ici..."
-                    className="min-h-[45vh] text-base"
-                />
-              </div>
 
-              <div className="relative">
-                <Textarea
-                  value={inputText}
-                  onChange={(e) => setInputText(e.target.value)}
-                  placeholder="Utilisez le micro pour transcrire en direct ou tapez votre texte..."
-                  className="pr-24"
-                  onKeyDown={(e) => {
-                      if (e.key === 'Enter' && !e.shiftKey) {
-                          e.preventDefault();
-                          handleSendText();
-                      }
-                  }}
-                />
-                <div className="absolute bottom-2 right-2 flex gap-2">
-                  <Button size="icon" variant={isRecording ? 'destructive' : 'default'} onClick={handleMicClick} disabled={!isApiAvailable}>
-                    {isRecording ? <MicOff className="h-5 w-5" /> : <Mic className="h-5 w-5" />}
-                  </Button>
-                  <Button size="icon" variant="default" onClick={handleSendText}>
-                    <Send className="h-5 w-5" />
-                  </Button>
+                <div className="relative">
+                  <Textarea
+                    value={inputText}
+                    onChange={(e) => setInputText(e.target.value)}
+                    placeholder="Utilisez le micro pour transcrire en direct ou tapez votre texte..."
+                    className="pr-24"
+                    onKeyDown={(e) => {
+                        if (e.key === 'Enter' && !e.shiftKey) {
+                            e.preventDefault();
+                            handleSendText();
+                        }
+                    }}
+                  />
+                  <div className="absolute bottom-2 right-2 flex gap-2">
+                    <Button size="icon" variant={isRecording ? 'destructive' : 'default'} onClick={handleMicClick} disabled={!isApiAvailable}>
+                      {isRecording ? <MicOff className="h-5 w-5" /> : <Mic className="h-5 w-5" />}
+                    </Button>
+                    <Button size="icon" variant="default" onClick={handleSendText}>
+                      <Send className="h-5 w-5" />
+                    </Button>
+                  </div>
                 </div>
-              </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
-        <TabsContent value="assistant">
-          <AssistantChat />
-        </TabsContent>
-      </Tabs>
-      
+              </CardContent>
+            </Card>
+          </TabsContent>
+          <TabsContent value="assistant" className="mt-4">
+            <AssistantChat />
+          </TabsContent>
+        </Tabs>
+      </div>
       {isAnalysisOpen && (
           <Card className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-50 w-full max-w-3xl shadow-2xl border bg-background">
               <CardHeader>

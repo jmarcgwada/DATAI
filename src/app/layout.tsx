@@ -77,10 +77,7 @@ export default function RootLayout({
             </SidebarContent>
           </Sidebar>
           <SidebarInset>
-             <div className="container mx-auto max-w-7xl px-4 py-4 md:py-6 flex items-center gap-4">
-                <SidebarTrigger className="md:hidden"/>
-            </div>
-            <main className="container mx-auto max-w-7xl px-4 pb-8 md:pb-12">
+            <main className="container mx-auto max-w-7xl px-4 py-4 md:py-6">
               {children}
             </main>
           </SidebarInset>

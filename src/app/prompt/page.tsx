@@ -2,6 +2,7 @@
 
 import { CodeBlock } from '@/components/ui/code-block';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { SidebarTrigger } from '@/components/ui/sidebar';
 
 export default function PromptPage() {
   const projectPrompt = `
@@ -114,6 +115,10 @@ L'application comportera 3 pages fonctionnelles principales et une page de redir
 
   return (
     <div className="w-full space-y-8">
+      <div className="flex items-center gap-4">
+        <SidebarTrigger className="md:hidden"/>
+        <h1 className="text-xl font-semibold sm:text-2xl">Prompt de Génération</h1>
+      </div>
        <Card>
         <CardHeader>
           <CardTitle className="text-3xl">Prompt de Génération du Projet</CardTitle>

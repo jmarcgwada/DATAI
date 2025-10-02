@@ -35,6 +35,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Calendar } from '@/components/ui/calendar';
 import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
+import { SidebarTrigger } from '@/components/ui/sidebar';
 
 export default function NotesPage() {
   const router = useRouter();
@@ -166,11 +167,14 @@ export default function NotesPage() {
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:justify-between sm:items-center">
-        <div>
-          <h1 className="text-3xl font-bold">Mes Notes</h1>
-          <p className="text-muted-foreground">
-            Parcourez, recherchez et gérez toutes vos notes sauvegardées.
-          </p>
+        <div className="flex items-center gap-4">
+          <SidebarTrigger className="md:hidden"/>
+          <div>
+            <h1 className="text-2xl font-bold sm:text-3xl">Mes Notes</h1>
+            <p className="text-muted-foreground">
+              Parcourez, recherchez et gérez toutes vos notes sauvegardées.
+            </p>
+          </div>
         </div>
         <Button asChild size="lg">
           <Link href="/assistant">
