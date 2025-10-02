@@ -57,7 +57,7 @@ type TextFilter = {
 
 export type Message = {
   id: string;
-  speaker: 'Jean Marc' | 'Gemini' | 'Unknown';
+  speaker: string;
   title?: string;
   content: string;
   order: number;
@@ -75,7 +75,8 @@ export default function FileAnalyzerPage() {
   const [error, setError] = useState('');
   const [messages, setMessages] = useState<Message[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [speakerFilter, setSpeakerFilter] = useState<'all' | 'Jean Marc' | 'Gemini'>('all');
+  const [speakers, setSpeakers] = useState<string[]>(['Jean Marc', 'Gemini']);
+  const [speakerFilter, setSpeakerFilter] = useState<string>('all');
   const [textFilters, setTextFilters] = useState<TextFilter[]>([{ id: 1, mode: 'contains', value: '' }]);
   const [copiedMessageId, setCopiedMessageId] = useState<string | null>(null);
   const [minMessage, setMinMessage] = useState('');
@@ -125,6 +126,12 @@ export default function FileAnalyzerPage() {
   useEffect(() => {
     setIsLoading(true);
     try {
+      // Load speakers
+      const storedSpeakers = localStorage.getItem('conversation_speakers');
+      if (storedSpeakers) {
+        setSpeakers(JSON.parse(storedSpeakers));
+      }
+
       // Load messages
       const storedMessages = localStorage.getItem('conversation_messages');
       if (storedMessages) {
@@ -454,8 +461,9 @@ export default function FileAnalyzerPage() {
                                 </SelectTrigger>
                                 <SelectContent>
                                     <SelectItem value="all">Tous</SelectItem>
-                                    <SelectItem value="Jean Marc">Jean Marc</SelectItem>
-                                    <SelectItem value="Gemini">Gemini</SelectItem>
+                                    {speakers.map((speaker, index) => (
+                                        <SelectItem key={index} value={speaker}>{speaker}</SelectItem>
+                                    ))}
                                 </SelectContent>
                             </Select>
                             <Button variant={showOnlyFavorites ? "secondary" : "ghost"} onClick={() => setShowOnlyFavorites(!showOnlyFavorites)} className="shrink-0">
@@ -529,8 +537,7 @@ export default function FileAnalyzerPage() {
                         data-state={selectedMessageId === message.id ? 'selected' : 'unselected'} 
                         className={cn(
                             "flex items-start gap-4 px-4 py-3 rounded-lg cursor-pointer border-2 border-transparent transition-all",
-                            message.speaker === 'Jean Marc' && 'bg-blue-300/10',
-                            message.speaker === 'Gemini' && 'bg-purple-300/10',
+                            'bg-background hover:bg-muted/50',
                             "data-[state=selected]:bg-primary/20 data-[state=selected]:border-primary"
                         )}
                     >

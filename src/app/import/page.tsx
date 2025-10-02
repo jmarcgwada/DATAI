@@ -1,12 +1,12 @@
 'use client';
 
-import { useState, useRef, useCallback } from 'react';
+import { useState, useRef, useCallback, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Loader2, FileUp, Trash2 } from 'lucide-react';
+import { Loader2, FileUp, Trash2, PlusCircle, UserMinus } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import type { Message } from '@/app/analyzer/page';
 import {
@@ -31,15 +31,63 @@ export default function ImportPage() {
   const [fileName, setFileName] = useState('');
   const [error, setError] = useState('');
 
-  const parseMessagesFromText = useCallback((text: string): Omit<Message, 'id'>[] => {
+  const [speakers, setSpeakers] = useState<string[]>(['Jean Marc', 'Gemini']);
+  const [newSpeaker, setNewSpeaker] = useState('');
+
+
+  useEffect(() => {
+    try {
+      const storedSpeakers = localStorage.getItem('conversation_speakers');
+      if (storedSpeakers) {
+        setSpeakers(JSON.parse(storedSpeakers));
+      }
+    } catch (e) {
+      toast({
+        variant: 'destructive',
+        title: "Erreur de chargement",
+        description: "Impossible de charger la liste des interlocuteurs.",
+      });
+    }
+  }, [toast]);
+
+  useEffect(() => {
+    localStorage.setItem('conversation_speakers', JSON.stringify(speakers));
+  }, [speakers]);
+
+  const handleAddSpeaker = () => {
+    if (newSpeaker && !speakers.find(s => s.toLowerCase() === newSpeaker.toLowerCase()) && speakers.length < 5) {
+      setSpeakers([...speakers, newSpeaker]);
+      setNewSpeaker('');
+    } else if (speakers.length >= 5) {
+        toast({
+            variant: 'destructive',
+            title: 'Limite atteinte',
+            description: 'Vous ne pouvez pas ajouter plus de 5 interlocuteurs.'
+        });
+    }
+  };
+
+  const handleUpdateSpeaker = (index: number, value: string) => {
+    const updatedSpeakers = [...speakers];
+    updatedSpeakers[index] = value;
+    setSpeakers(updatedSpeakers);
+  };
+
+  const handleRemoveSpeaker = (index: number) => {
+    const updatedSpeakers = speakers.filter((_, i) => i !== index);
+    setSpeakers(updatedSpeakers);
+  };
+
+
+  const parseMessagesFromText = useCallback((text: string, currentSpeakers: string[]): Omit<Message, 'id'>[] => {
     const lines = text.split('\n');
-    let currentSpeaker: 'Jean Marc' | 'Gemini' | 'Unknown' = 'Unknown';
+    let currentSpeaker: string | null = null;
     const messageList: Omit<Message, 'id'>[] = [];
     let order = 1;
     let messageContent: string[] = [];
 
     const finalizeMessage = () => {
-      if (messageContent.length > 0 && currentSpeaker !== 'Unknown') {
+      if (messageContent.length > 0 && currentSpeaker) {
         messageList.push({
           speaker: currentSpeaker,
           content: messageContent.join('\n').trim(),
@@ -49,19 +97,25 @@ export default function ImportPage() {
         messageContent = [];
       }
     };
+    
+    const speakerPatterns = currentSpeakers.map(s => ({ name: s, regex: new RegExp(`^${s.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&')}`, 'i') }));
 
     for (const line of lines) {
-      const trimmedLine = line.trim();
-      if (trimmedLine.toLowerCase().startsWith('jean marc')) {
-        finalizeMessage();
-        currentSpeaker = 'Jean Marc';
-      } else if (trimmedLine.toLowerCase().startsWith('gemini')) {
-        finalizeMessage();
-        currentSpeaker = 'Gemini';
-      } else if (currentSpeaker !== 'Unknown') {
+      let speakerFound = false;
+      for (const pattern of speakerPatterns) {
+        if (pattern.regex.test(line.trim())) {
+          finalizeMessage();
+          currentSpeaker = pattern.name;
+          speakerFound = true;
+          break;
+        }
+      }
+      
+      if (!speakerFound && currentSpeaker) {
         messageContent.push(line);
       }
     }
+
     finalizeMessage();
     return messageList;
   }, []);
@@ -90,10 +144,10 @@ export default function ImportPage() {
             throw new Error('Le fichier est vide');
         }
 
-        const parsedMessages = parseMessagesFromText(text);
+        const parsedMessages = parseMessagesFromText(text, speakers);
         
         if (parsedMessages.length === 0) {
-            throw new Error('Aucun message n\'a pu être analysé depuis le fichier.');
+            throw new Error('Aucun message n\'a pu être analysé depuis le fichier. Vérifiez que les noms des interlocuteurs correspondent.');
         }
 
         const storedMessagesRaw = localStorage.getItem('conversation_messages');
@@ -152,9 +206,49 @@ export default function ImportPage() {
         <SidebarTrigger className="md:hidden"/>
         <h1 className="text-xl font-semibold sm:text-2xl">Importer une Conversation</h1>
       </div>
+      <Card>
+        <CardHeader>
+          <CardTitle>Gérer les Interlocuteurs</CardTitle>
+          <CardDescription>
+            Définissez les noms des interlocuteurs à reconnaître lors de l'import (5 max).
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="space-y-2">
+            {speakers.map((speaker, index) => (
+              <div key={index} className="flex items-center gap-2">
+                <Input
+                  value={speaker}
+                  onChange={(e) => handleUpdateSpeaker(index, e.target.value)}
+                  placeholder={`Interlocuteur ${index + 1}`}
+                />
+                <Button variant="ghost" size="icon" onClick={() => handleRemoveSpeaker(index)}>
+                  <UserMinus className="h-4 w-4 text-destructive" />
+                </Button>
+              </div>
+            ))}
+          </div>
+          {speakers.length < 5 && (
+            <div className="flex items-center gap-2">
+              <Input
+                value={newSpeaker}
+                onChange={(e) => setNewSpeaker(e.target.value)}
+                placeholder="Ajouter un interlocuteur..."
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') handleAddSpeaker();
+                }}
+              />
+              <Button size="icon" onClick={handleAddSpeaker}>
+                <PlusCircle className="h-5 w-5" />
+              </Button>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+      
       <Card className="shadow-lg">
         <CardHeader>
-          <CardTitle className="text-2xl">Importer une conversation</CardTitle>
+          <CardTitle className="text-2xl">Importer un fichier</CardTitle>
           <CardDescription>
             Sélectionnez un fichier .txt pour l'analyser. Les nouveaux messages seront ajoutés à la suite de la conversation existante.
           </CardDescription>
@@ -177,7 +271,7 @@ export default function ImportPage() {
                 variant="outline"
                 onClick={() => fileInputRef.current?.click()}
                 className="w-full justify-start text-left font-normal"
-                disabled={pending}
+                disabled={pending || speakers.length === 0}
               >
                 {pending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FileUp className="mr-2 h-4 w-4" /> }
                 {fileName || 'Sélectionner un fichier'}
@@ -187,7 +281,7 @@ export default function ImportPage() {
           </div>
           <div className="text-xs text-muted-foreground bg-muted/50 p-3 rounded-md">
             <p className="font-semibold">Comment ça marche ?</p>
-            <p>L'application identifie les messages en se basant sur les lignes qui commencent par "Jean Marc" ou "Gemini". Tout le texte qui suit est attribué à cet auteur, jusqu'au prochain marqueur.</p>
+            <p>L'application identifie les messages en se basant sur les lignes qui commencent par l'un des noms d'interlocuteurs que vous avez définis. Tout le texte qui suit est attribué à cet auteur, jusqu'au prochain marqueur.</p>
           </div>
         </CardContent>
       </Card>
