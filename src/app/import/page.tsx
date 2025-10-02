@@ -207,7 +207,7 @@ export default function ImportPage() {
                     <AlertDialogTitle>Êtes-vous absolument sûr ?</AlertDialogTitle>
                     <AlertDialogDescription>
                       Cette action est irréversible. Tous les messages et filtres seront définitivement supprimés de votre navigateur.
-                    </Description>
+                    </AlertDialogDescription>
                   </AlertDialogHeader>
                   <AlertDialogFooter>
                     <AlertDialogCancel>Annuler</AlertDialogCancel>
