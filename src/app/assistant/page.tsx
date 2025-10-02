@@ -29,14 +29,6 @@ import {
   X
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from '@/components/ui/dialog';
 import type { AnalyzeNoteOutput, AnalyzeNoteTask } from '@/ai/flows/analyze-note';
 import { analyzeNote } from './actions';
 import { continueChat } from './chat-actions';
@@ -161,7 +153,7 @@ function AssistantChat() {
 
         try {
             const response = await continueChat({
-                history: chatHistory, 
+                history: chatHistory.map(({ role, content }) => ({ role, content })), 
                 prompt: currentPrompt,
             });
 
@@ -275,6 +267,7 @@ function AssistantPageContent() {
   const [isApiAvailable, setIsApiAvailable] = useState(false);
   const [hasCopied, setHasCopied] = useState(false);
   const [autoCopyEnabled, setAutoCopyEnabled] = useState(false);
+  const [useAiForSave, setUseAiForSave] = useState(true);
   
   // State for analysis modal
   const [isAnalysisOpen, setIsAnalysisOpen] = useState(false);
@@ -326,6 +319,10 @@ function AssistantPageContent() {
     if (savedAutoCopyPref !== null) {
         setAutoCopyEnabled(JSON.parse(savedAutoCopyPref));
     }
+    const savedAiPref = localStorage.getItem('assistant_use_ai_for_save');
+    if (savedAiPref !== null) {
+      setUseAiForSave(JSON.parse(savedAiPref));
+    }
   }, []);
 
   useEffect(() => {
@@ -335,6 +332,10 @@ function AssistantPageContent() {
   useEffect(() => {
     localStorage.setItem('assistant_auto_copy_enabled', JSON.stringify(autoCopyEnabled));
   }, [autoCopyEnabled]);
+
+  useEffect(() => {
+    localStorage.setItem('assistant_use_ai_for_save', JSON.stringify(useAiForSave));
+  }, [useAiForSave]);
   
 
   const insertTextAtCursor = useCallback((textToInsert: string) => {
@@ -521,7 +522,9 @@ function AssistantPageContent() {
       return;
     }
 
-    navigator.clipboard.writeText(textToCopy);
+    if (document.hasFocus()) {
+      navigator.clipboard.writeText(textToCopy);
+    }
     setHasCopied(true);
     setTimeout(() => setHasCopied(false), 2000);
   };
@@ -640,25 +643,26 @@ function AssistantPageContent() {
   
   const handleSaveNote = async () => {
     if (!transcription.trim()) {
-    //   toast({
-    //     variant: 'destructive',
-    //     title: 'Rien à enregistrer',
-    //     description: 'La zone de texte est vide.',
-    //   });
       return;
     }
     
     setAnalyzingTasks(prev => [...prev, 'save']);
     try {
         let title = analysisResult.title;
-        if (!title) {
+
+        if (useAiForSave && !title) {
             const titleResult = await analyzeNote({
                 noteContent: transcription,
                 tasks: ['title'],
                 baseText: transcription,
             });
-            title = titleResult.title || `Note du ${new Date().toLocaleDateString('fr-FR')}`;
+            title = titleResult.title;
             setAnalysisResult(prev => ({...prev, title}));
+        }
+        
+        if (!title) {
+          const now = new Date();
+          title = `Note du ${now.toLocaleDateString('fr-FR')} à ${now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`;
         }
         
         const existingNotesRaw = localStorage.getItem('saved_notes');
@@ -690,12 +694,6 @@ function AssistantPageContent() {
         setCurrentNoteId(null);
         router.replace('/assistant', { scroll: false });
         
-        // toast({
-        //   title: currentNoteId ? 'Note mise à jour !' : 'Note enregistrée !',
-        //   description: `La note "${title}" a été sauvegardée.`,
-        // });
-
-
     } catch (error: any) {
     //    toast({
     //     variant: 'destructive',
@@ -709,40 +707,25 @@ function AssistantPageContent() {
   
    const handleValidateAndReplace = () => {
     let contentToReplace: string | undefined = '';
-    // let toastMessage = '';
 
     switch (activeAnalysisTab) {
       case 'title':
         contentToReplace = analysisResult?.title;
-        // toastMessage = 'Transcription remplacée par le titre.';
         break;
       case 'corrected':
         contentToReplace = analysisResult?.correctedText;
-        // toastMessage = 'Transcription remplacée par le texte corrigé.';
         break;
       case 'summary':
         contentToReplace = analysisResult?.conciseSummary;
-        // toastMessage = 'Transcription remplacée par le résumé.';
         break;
       case 'details':
         contentToReplace = analysisResult?.detailedDescription;
-        // toastMessage = 'Transcription remplacée par le descriptif détaillé.';
         break;
     }
 
     if (contentToReplace) {
       setTranscription(contentToReplace);
       setIsAnalysisOpen(false);
-    //   toast({
-    //     title: 'Validation réussie',
-    //     description: toastMessage,
-    //   });
-    } else {
-        // toast({
-        //     variant: 'destructive',
-        //     title: 'Aucun contenu à valider',
-        //     description: "Le contenu de cet onglet est vide ou en cours de génération."
-        // })
     }
   };
   
@@ -752,10 +735,6 @@ function AssistantPageContent() {
     router.replace(`/assistant?id=${note.id}`, { scroll: false });
     setAnalysisResult({}); // Clear previous analysis results
     setIsNotesManagerOpen(false);
-    // toast({
-    //   title: 'Note chargée',
-    //   description: 'Le contenu de la note a été chargé dans la zone de transcription.',
-    // });
   };
 
   
@@ -780,7 +759,7 @@ function AssistantPageContent() {
         <TabsContent value="transcription">
           <Card>
             <CardContent className="pt-6 space-y-4">
-              <div className="flex flex-wrap items-center gap-4">
+              <div className="flex flex-wrap items-center gap-x-6 gap-y-4">
                  <div className="flex items-center space-x-2">
                   <Switch
                     id="live-transcription"
@@ -798,7 +777,15 @@ function AssistantPageContent() {
                     />
                     <Label htmlFor="auto-copy">Copie auto.</Label>
                 </div>
-                <div className="flex flex-wrap gap-2">
+                <div className="flex items-center space-x-2">
+                    <Switch
+                        id="use-ai-save"
+                        checked={useAiForSave}
+                        onCheckedChange={setUseAiForSave}
+                    />
+                    <Label htmlFor="use-ai-save">Utiliser l'IA pour le titre</Label>
+                </div>
+                <div className="flex flex-wrap gap-2 border-l pl-6">
                   <Button variant="outline" onClick={openAnalysis} disabled={!transcription.trim() || analyzingTasks.length > 0}><Sparkles className="mr-2 h-4 w-4" />Analyse IA</Button>
                   <Button variant="outline" onClick={handleMainCopy} disabled={!transcription.trim()}>
                     <Copy className="mr-2 h-4 w-4" />
@@ -991,6 +978,4 @@ export default function AssistantPage() {
         </Suspense>
     );
 }
-
-
 
