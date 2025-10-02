@@ -2,6 +2,19 @@ import type {Metadata} from 'next';
 import './globals.css';
 import { Toaster } from '@/components/ui/toaster';
 import Link from 'next/link';
+import {
+  SidebarProvider,
+  Sidebar,
+  SidebarHeader,
+  SidebarContent,
+  SidebarMenu,
+  SidebarMenuItem,
+  SidebarMenuButton,
+  SidebarInset,
+  SidebarTrigger,
+} from '@/components/ui/sidebar';
+import { Book, BrainCircuit, FileText, Wand2 } from 'lucide-react';
+
 
 export const metadata: Metadata = {
   title: 'Firebase Studio Tools',
@@ -21,27 +34,49 @@ export default function RootLayout({
         <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&family=Source+Code+Pro&display=swap" rel="stylesheet" />
       </head>
       <body className="font-body antialiased">
-        <header className="container mx-auto max-w-7xl px-4 py-4 md:py-6">
-            <div className="flex justify-between items-center">
+        <SidebarProvider>
+          <Sidebar>
+            <SidebarContent className="p-2">
+               <SidebarMenu>
+                 <SidebarMenuItem>
+                   <SidebarMenuButton href="/analyzer" tooltip="Analyseur de conversation">
+                      <FileText />
+                      <span>Analyseur</span>
+                   </SidebarMenuButton>
+                 </SidebarMenuItem>
+                 <SidebarMenuItem>
+                   <SidebarMenuButton href="/assistant" tooltip="Assistant IA et prise de notes">
+                      <BrainCircuit />
+                      <span>Assistant IA</span>
+                   </SidebarMenuButton>
+                 </SidebarMenuItem>
+                 <SidebarMenuItem>
+                    <SidebarMenuButton href="/notes" tooltip="Gérer les notes sauvegardées">
+                        <Book />
+                        <span>Mes Notes</span>
+                    </SidebarMenuButton>
+                 </SidebarMenuItem>
+                 <SidebarMenuItem>
+                    <SidebarMenuButton href="/prompt" tooltip="Voir le prompt du projet">
+                        <Wand2 />
+                        <span>Prompt Projet</span>
+                    </SidebarMenuButton>
+                 </SidebarMenuItem>
+               </SidebarMenu>
+            </SidebarContent>
+          </Sidebar>
+          <SidebarInset>
+            <header className="container mx-auto max-w-7xl px-4 py-4 md:py-6 flex items-center gap-4">
+                <SidebarTrigger className="md:hidden"/>
                 <h1 className="text-2xl font-bold">
                     <Link href="/">Outils d'analyse</Link>
                 </h1>
-                <nav className="flex items-center gap-6">
-                    <Link href="/notes" className="text-lg font-medium text-primary hover:underline">
-                        Mes Notes
-                    </Link>
-                    <Link href="/assistant" className="text-lg font-medium text-primary hover:underline">
-                        Assistant IA
-                    </Link>
-                    <Link href="/prompt" className="text-lg font-medium text-primary hover:underline">
-                        Prompt Projet
-                    </Link>
-                </nav>
-            </div>
-        </header>
-        <main className="container mx-auto max-w-7xl px-4 pb-8 md:pb-12 pt-6">
-          {children}
-        </main>
+            </header>
+            <main className="container mx-auto max-w-7xl px-4 pb-8 md:pb-12 pt-6">
+              {children}
+            </main>
+          </SidebarInset>
+        </SidebarProvider>
         <Toaster />
       </body>
     </html>

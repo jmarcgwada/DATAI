@@ -37,6 +37,7 @@ import { NotesManager } from './notes-manager';
 import type { ChatMessage } from './chat-types';
 import { cn } from '@/lib/utils';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { Separator } from '@/components/ui/separator';
 
 
 // Déclaration pour l'API SpeechRecognition qui peut ne pas être dans les types standard
@@ -742,14 +743,6 @@ function AssistantPageContent() {
 
   return (
     <div className="w-full space-y-4">
-      <div className="flex justify-between items-center">
-        <h1 className="text-2xl font-bold">Assistant IA</h1>
-         <Button asChild variant="outline">
-            <Link href="/analyzer">
-                <ArrowLeft className="mr-2 h-4 w-4" /> Retour à l'analyseur
-            </Link>
-        </Button>
-      </div>
       
       <Tabs defaultValue="transcription">
         <TabsList className="grid w-full grid-cols-2 sm:w-[400px]">
@@ -759,7 +752,7 @@ function AssistantPageContent() {
         <TabsContent value="transcription">
           <Card>
             <CardContent className="pt-4 space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-4">
+               <div className="flex flex-wrap items-center justify-between gap-4">
                  <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                     <div className="flex items-center space-x-2">
                         <Switch
@@ -787,7 +780,7 @@ function AssistantPageContent() {
                         <Label htmlFor="use-ai-save">Titre IA</Label>
                     </div>
                 </div>
-                <div className="flex flex-wrap gap-2">
+                <div className="flex items-center gap-2 flex-wrap">
                   <Button variant="outline" onClick={openAnalysis} disabled={!transcription.trim() || analyzingTasks.length > 0}><Sparkles className="mr-2 h-4 w-4" />Analyse IA</Button>
                   <Button variant="outline" onClick={handleMainCopy} disabled={!transcription.trim()}>
                     <Copy className="mr-2 h-4 w-4" />
@@ -797,7 +790,7 @@ function AssistantPageContent() {
                     <Scissors className="mr-2 h-4 w-4" />
                     Couper
                   </Button>
-                  <Button variant="outline" asChild><Link href="/notes"><Book className="mr-2 h-4 w-4" />Gérer les notes</Link></Button>
+                  <Separator orientation="vertical" className="h-6" />
                   <Button variant="secondary" onClick={handleSaveNote} disabled={isAnalyzing('save') || !transcription.trim()}>
                     {isAnalyzing('save') ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
                     {currentNoteId ? 'Mettre à jour' : 'Enregistrer'}
@@ -811,7 +804,7 @@ function AssistantPageContent() {
                     value={transcription}
                     onChange={(e) => setTranscription(e.target.value)}
                     placeholder="La transcription de votre mémo vocal ou votre texte apparaîtra ici..."
-                    className="min-h-[300px] text-base"
+                    className="min-h-[40vh] text-base"
                 />
               </div>
 
