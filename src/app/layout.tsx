@@ -44,9 +44,9 @@ export default function RootLayout({
             <SidebarContent className="p-2">
                <SidebarMenu>
                  <SidebarMenuItem>
-                   <SidebarMenuButton href="/import" tooltip="Importer une conversation">
+                   <SidebarMenuButton href="/import" tooltip="Importer une nouvelle conversation">
                       <FileUp />
-                      <span>Importer</span>
+                      <span>Nouvelle conversation</span>
                    </SidebarMenuButton>
                  </SidebarMenuItem>
                  <SidebarMenuItem>

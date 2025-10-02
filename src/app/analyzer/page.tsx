@@ -330,22 +330,6 @@ export default function FileAnalyzerPage() {
     setTextFilters(textFilters.map(f => f.id === id ? { ...f, ...newFilter } : f));
   }
   
-  const handleClearConversation = async () => {
-      setMessages([]);
-      localStorage.removeItem('analyzer_filters'); // Also clear filters
-      sessionStorage.removeItem('analyzer_last_selected_id'); // Also clear selection
-      setSpeakerFilter('all');
-      setTextFilters([{ id: 1, mode: 'contains', value: '' }]);
-      setMinMessage('');
-      setMaxMessage('');
-      setShowOnlyFavorites(false);
-      setSelectedMessageId(null);
-      toast({
-        title: 'Conversation vidée',
-        description: 'Tous les messages ont été supprimés.',
-      });
-  }
-
   const handleGeneratePrompt = async () => {
     if (!result?.analysis) return;
     setIsGeneratingPrompt(true);
@@ -424,26 +408,6 @@ export default function FileAnalyzerPage() {
       <div className="flex justify-between items-center">
         <p className="text-muted-foreground">Filtrez et analysez vos conversations.</p>
         <div className="flex items-center gap-2">
-           <AlertDialog>
-            <AlertDialogTrigger asChild>
-              <Button variant="destructive" disabled={messages.length === 0 || pending}>
-                <Trash2 className="mr-2 h-4 w-4" />
-                Vider la conversation
-              </Button>
-            </AlertDialogTrigger>
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle>Êtes-vous absolument sûr ?</AlertDialogTitle>
-                <AlertDialogDescription>
-                  Cette action est irréversible. Tous les messages et filtres seront définitivement supprimés de votre navigateur.
-                </AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel>Annuler</AlertDialogCancel>
-                <AlertDialogAction onClick={handleClearConversation}>Continuer</AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
         </div>
       </div>
 

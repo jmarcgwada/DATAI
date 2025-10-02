@@ -6,9 +6,21 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Loader2, FileUp } from 'lucide-react';
+import { Loader2, FileUp, Trash2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import type { Message } from '@/app/analyzer/page';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog"
+import { Separator } from '@/components/ui/separator';
 
 // Helper to parse messages from a text file
 const parseMessagesFromText = (text: string): Omit<Message, 'id'>[] => {
@@ -125,16 +137,28 @@ export default function ImportPage() {
     }
   };
 
+  const handleClearConversation = async () => {
+      localStorage.removeItem('conversation_messages');
+      localStorage.removeItem('analyzer_filters');
+      sessionStorage.removeItem('analyzer_last_selected_id');
+      toast({
+        title: 'Conversation vidée',
+        description: 'Tous les messages ont été supprimés.',
+      });
+      // We don't need to router.push because the analyzer page will see 0 messages
+      // and show the import link.
+  }
+
   return (
-    <div className="w-full max-w-xl mx-auto">
+    <div className="w-full max-w-xl mx-auto space-y-6">
       <Card className="shadow-lg">
         <CardHeader>
           <CardTitle className="text-2xl">Importer une conversation</CardTitle>
           <CardDescription>
-            Importez un fichier .txt pour ajouter des messages à la conversation existante.
+            Sélectionnez un fichier .txt pour l'analyser. Les nouveaux messages seront ajoutés à la suite de la conversation existante.
           </CardDescription>
         </CardHeader>
-        <CardContent className="space-y-6 pt-0">
+        <CardContent className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor="file-upload">Fichier texte (.txt)</Label>
             <div className="relative">
@@ -155,11 +179,42 @@ export default function ImportPage() {
                 disabled={pending}
               >
                 {pending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FileUp className="mr-2 h-4 w-4" /> }
-                {fileName || 'Sélectionner un fichier .txt à importer'}
+                {fileName || 'Sélectionner un fichier'}
               </Button>
             </div>
             {error && <p className="text-sm font-medium text-destructive">{error}</p>}
           </div>
+        </CardContent>
+      </Card>
+      
+      <Card className="shadow-lg border-destructive/50">
+        <CardHeader>
+            <CardTitle>Zone de danger</CardTitle>
+            <CardDescription>
+                Cette action est irréversible et supprimera toute la conversation de votre navigateur.
+            </CardDescription>
+        </CardHeader>
+        <CardContent>
+            <AlertDialog>
+                <AlertDialogTrigger asChild>
+                  <Button variant="destructive" disabled={pending}>
+                    <Trash2 className="mr-2 h-4 w-4" />
+                    Vider la conversation
+                  </Button>
+                </AlertDialogTrigger>
+                <AlertDialogContent>
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>Êtes-vous absolument sûr ?</AlertDialogTitle>
+                    <AlertDialogDescription>
+                      Cette action est irréversible. Tous les messages et filtres seront définitivement supprimés de votre navigateur.
+                    </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel>Annuler</AlertDialogCancel>
+                    <AlertDialogAction onClick={handleClearConversation}>Continuer</AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
         </CardContent>
       </Card>
     </div>
