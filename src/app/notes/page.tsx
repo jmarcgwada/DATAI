@@ -26,9 +26,15 @@ import {
   FileEdit,
   Loader2,
   AlertCircle,
+  Calendar as CalendarIcon,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { Note } from '@/app/assistant/notes-manager';
+import { DateRange } from 'react-day-picker';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Calendar } from '@/components/ui/calendar';
+import { format } from 'date-fns';
+import { fr } from 'date-fns/locale';
 
 export default function NotesPage() {
   const router = useRouter();
@@ -39,15 +45,14 @@ export default function NotesPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [isLoading, setIsLoading] = useState(true);
   const [noteToDelete, setNoteToDelete] = useState<Note | null>(null);
+  const [date, setDate] = useState<DateRange | undefined>(undefined);
 
   useEffect(() => {
-    // Load view mode from localStorage
     const savedViewMode = localStorage.getItem('notes_view_mode');
     if (savedViewMode === 'list' || savedViewMode === 'grid') {
       setViewMode(savedViewMode as 'list' | 'grid');
     }
     
-    // Load notes from localStorage
     try {
       const storedNotesRaw = localStorage.getItem('saved_notes');
       if (storedNotesRaw) {
@@ -66,7 +71,6 @@ export default function NotesPage() {
     }
   }, [toast]);
   
-  // Save view mode to localStorage
   useEffect(() => {
     localStorage.setItem('notes_view_mode', viewMode);
   }, [viewMode]);
@@ -101,10 +105,19 @@ export default function NotesPage() {
     }
   };
   
-  const filteredNotes = notes.filter(note =>
-    note.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    note.content.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const filteredNotes = notes.filter(note => {
+    const searchTermMatch =
+      note.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      note.content.toLowerCase().includes(searchTerm.toLowerCase());
+
+    const noteDate = new Date(note.createdAt);
+    const dateMatch =
+      !date ||
+      (date.from && date.to && noteDate >= date.from && noteDate <= new Date(date.to.setHours(23, 59, 59, 999))) ||
+      (date.from && !date.to && noteDate >= date.from);
+
+    return searchTermMatch && dateMatch;
+  });
 
   const renderNote = (note: Note) => (
     <Card key={note.id} className="flex flex-col transition-shadow hover:shadow-lg">
@@ -167,17 +180,61 @@ export default function NotesPage() {
         </Button>
       </div>
 
-      <div className="flex flex-col gap-4 sm:flex-row sm:justify-between sm:items-center">
-        <div className="relative w-full sm:max-w-xs">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
-          <Input 
-            placeholder="Rechercher une note..." 
-            className="pl-10"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-          />
+      <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+        <div className="flex flex-col gap-4 md:flex-row md:items-center">
+          <div className="relative w-full md:max-w-xs">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+            <Input 
+              placeholder="Rechercher une note..." 
+              className="pl-10"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
+          </div>
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button
+                id="date"
+                variant={"outline"}
+                className={cn(
+                  "w-full md:w-[300px] justify-start text-left font-normal",
+                  !date && "text-muted-foreground"
+                )}
+              >
+                <CalendarIcon className="mr-2 h-4 w-4" />
+                {date?.from ? (
+                  date.to ? (
+                    <>
+                      {format(date.from, "d LLL y", { locale: fr })} -{" "}
+                      {format(date.to, "d LLL y", { locale: fr })}
+                    </>
+                  ) : (
+                    format(date.from, "d LLL y", { locale: fr })
+                  )
+                ) : (
+                  <span>Choisir une période</span>
+                )}
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-auto p-0" align="start">
+              <Calendar
+                initialFocus
+                mode="range"
+                defaultMonth={date?.from}
+                selected={date}
+                onSelect={setDate}
+                numberOfMonths={2}
+                locale={fr}
+              />
+            </PopoverContent>
+          </Popover>
+          {date && (
+            <Button variant="ghost" onClick={() => setDate(undefined)}>
+              Effacer la date
+            </Button>
+          )}
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 self-end md:self-center">
           <Button
             variant={viewMode === 'list' ? 'secondary' : 'ghost'}
             size="icon"
@@ -201,8 +258,8 @@ export default function NotesPage() {
         <div className="text-center text-muted-foreground flex flex-col items-center gap-4 py-16">
             <AlertCircle className="w-12 h-12" />
             <h2 className="text-xl font-semibold">Aucune note trouvée</h2>
-            {notes.length > 0 && searchTerm ? (
-              <p>Essayez avec un autre terme de recherche.</p>
+            {notes.length > 0 && (searchTerm || date) ? (
+              <p>Essayez avec d'autres filtres ou termes de recherche.</p>
             ) : (
               <p>Commencez par créer votre première note depuis l'assistant.</p>
             )}
